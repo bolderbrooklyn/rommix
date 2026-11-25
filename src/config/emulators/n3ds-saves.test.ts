@@ -128,7 +128,11 @@ describe('where Azahar keeps a game’s saves', () => {
       }
     }
     const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
-    assert.deepEqual(paths.saves, { dir: `${title(ZERO, ZERO)}/data`, match: 'directory' })
+    assert.deepEqual(paths.saves, {
+      dir: `${title(ZERO, ZERO)}/data`,
+      match: 'directory',
+      sharedSlot: true
+    })
   })
 
   test('is under the default ids when the emulator has written nothing yet', () => {

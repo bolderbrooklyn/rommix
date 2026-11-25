@@ -534,7 +534,8 @@ test('RetroDECK standalone components each get their own arrangement', () => {
   const zero = '00000000000000000000000000000000'
   assert.deepEqual(n3ds.saves, {
     dir: `/home/deck/retrodeck/saves/n3ds/azahar/sdmc/Nintendo 3DS/${zero}/${zero}/title/00040000/00030800/data`,
-    match: 'directory'
+    match: 'directory',
+    sharedSlot: true
   })
   assert.equal(n3ds.emulator, 'azahar')
 })
@@ -553,7 +554,8 @@ test('EmuDeck finds Azahar’s save folder by title id and still syncs its state
   const paths = emuDeck({ romPath: `${HOME}/Emulation/roms/n3ds/game.3ds`, system: 'n3ds' })
   assert.deepEqual(paths.saves, {
     dir: `${HOME}/Emulation/saves/azahar/saves/Nintendo 3DS/${zero}/${zero}/title/00040000/00030800/data`,
-    match: 'directory'
+    match: 'directory',
+    sharedSlot: true
   })
   assert.equal(paths.states?.dir, `${HOME}/Emulation/saves/azahar/states`)
   assert.equal(paths.emulator, 'azahar')

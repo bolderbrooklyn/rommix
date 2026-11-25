@@ -1340,20 +1340,42 @@ describe('a 3DS save kept as a folder', () => {
     return { ...made, gameDir }
   }
 
-  test('a folder with something in it is sent as one archive, outside the shared slot', async () => {
+  test('a folder with something in it is sent as a plain zip in the shared slot', async () => {
     const { sync, target, gameDir, uploaded } = n3dsGame()
     writeFileSync(join(gameDir, '00000001.sav'), 'progress')
 
     await sync.pushNow(target)
 
-    assert.equal(uploaded.length, 1)
-    assert.match(uploaded[0].fileName, /\.rommix-save\.zip$/)
-    assert.equal(uploaded[0].slot, null)
+    // Named as other clients name theirs, and filed where they look: a name
+    // only RomMix recognises would be an archive no other client reads as a save.
+    assert.deepEqual(
+      uploaded.map((file) => ({ fileName: file.fileName, slot: file.slot })),
+      [{ fileName: 'Game.zip', slot: 'autosave' }]
+    )
+  })
+
+  test('a zip another client filed in the shared slot is unpacked into the folder', async () => {
+    const { sync, target, gameDir } = n3dsGame({
+      saves: [
+        save({
+          file_name: 'Game [2026-08-01_12-00-00].zip',
+          emulator: 'azahar',
+          slot: 'autosave',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { '00000001.sav': 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, '00000001.sav'), 'utf8'), 'from the server')
   })
 
   test('a folder another emulator wrote is left alone', async () => {
     const { sync, target, gameDir } = n3dsGame({
-      saves: [save({ file_name: 'Game.rommix-save.zip', emulator: 'citra' })],
+      saves: [save({ file_name: 'Game.zip', emulator: 'citra', slot: 'autosave' })],
       archive: { '00000001.sav': 'from the server' }
     })
 
@@ -1367,8 +1389,9 @@ describe('a 3DS save kept as a folder', () => {
     const { sync, target, gameDir, backups } = n3dsGame({
       saves: [
         save({
-          file_name: 'Game.rommix-save.zip',
+          file_name: 'Game.zip',
           emulator: 'azahar',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
