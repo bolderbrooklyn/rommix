@@ -93,15 +93,27 @@ interface Disk {
 function context(rom: string, disk: Disk = {}): SaveContext {
   const dirs = disk.dirs ?? {}
   return {
+    paths: { home: null, roms: null, saves: null, states: null, bios: null },
+    system: 'n3ds',
     romPath: '/roms/n3ds/game.3ds',
+    romDir: '/roms/n3ds',
+    romStem: 'game',
+    home: '/home/deck',
+    configDir: null,
+    dataDir: null,
+    installDir: null,
     env: {
-      head: (_path, length) => rom.slice(0, length),
-      read: (_path, offset, length) => rom.slice(offset, offset + length),
-      dirs: (path) => dirs[path] ?? [],
-      exists: (path) => path in dirs,
-      newest: (path) => disk.mtimes?.[path] ?? 0
-    } as SaveEnvironment
-  } as SaveContext
+      head: (_path: string, length: number) => rom.slice(0, length),
+      read: (_path: string, offset: number, length: number) => rom.slice(offset, offset + length),
+      dirs: (path: string) => dirs[path] ?? [],
+      exists: (path: string) => path in dirs,
+      files: () => [],
+      text: () => null,
+      inflateRaw: () => null,
+      zstd: () => null,
+      newest: (path: string) => disk.mtimes?.[path] ?? 0
+    } satisfies SaveEnvironment
+  }
 }
 
 const title = (id0: string, id1: string): string =>
