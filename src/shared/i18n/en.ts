@@ -680,6 +680,9 @@ export const en = {
   'saves.switchNoProfile':
     '{emulator} has no user profile yet, so there is nowhere for a save to go. Start it once and ' +
     'create a profile.',
+  'saves.n3dsNoTitleId':
+    'RomMix could not read a title id for this game, which is how {emulator} names its save ' +
+    'folder. An unmodified .3ds, .cci, .cxi or .cia resolves automatically.',
 
   // -- a game's details -----------------------------------------------------
 

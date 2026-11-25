@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { n3dsTitleId } from './n3ds-saves.ts'
+import { n3dsSavePaths, n3dsTitleId } from './n3ds-saves.ts'
 import { cia, ncch, ncsd } from './test/n3ds.ts'
-import type { SaveEnvironment } from './savepaths.ts'
+import type { SaveContext, SaveEnvironment } from './savepaths.ts'
 
 /**
  * Reading the title id a 3DS ROM declares, which names the folder Azahar keeps
@@ -76,5 +76,91 @@ describe('the title id of a 3DS ROM', () => {
   test('is nothing for an unreadable file', () => {
     const unreadable = { head: () => null, read: () => null } as unknown as SaveEnvironment
     assert.equal(n3dsTitleId(unreadable, '/roms/n3ds/game.3ds'), null)
+  })
+})
+
+const SDMC = '/saves/azahar/sdmc'
+const ZERO = '00000000000000000000000000000000'
+const OTHER = 'ABCDEF0123456789ABCDEF0123456789'
+const ID = '0004000000030800'
+
+interface Disk {
+  dirs?: Record<string, string[]>
+  mtimes?: Record<string, number>
+}
+
+/** A save context for the game `rom`, on a disk described as a literal. */
+function context(rom: string, disk: Disk = {}): SaveContext {
+  const dirs = disk.dirs ?? {}
+  return {
+    romPath: '/roms/n3ds/game.3ds',
+    env: {
+      head: (_path, length) => rom.slice(0, length),
+      read: (_path, offset, length) => rom.slice(offset, offset + length),
+      dirs: (path) => dirs[path] ?? [],
+      exists: (path) => path in dirs,
+      newest: (path) => disk.mtimes?.[path] ?? 0
+    } as SaveEnvironment
+  } as SaveContext
+}
+
+const title = (id0: string, id1: string): string =>
+  `${SDMC}/Nintendo 3DS/${id0}/${id1}/title/00040000/00030800`
+
+describe('where Azahar keeps a game’s saves', () => {
+  test('is the data folder under the title id, in the one profile there is', () => {
+    const disk = {
+      dirs: {
+        [`${SDMC}/Nintendo 3DS`]: [ZERO],
+        [`${SDMC}/Nintendo 3DS/${ZERO}`]: [ZERO]
+      }
+    }
+    const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
+    assert.deepEqual(paths.saves, { dir: `${title(ZERO, ZERO)}/data`, match: 'directory' })
+  })
+
+  test('is under the default ids when the emulator has written nothing yet', () => {
+    const paths = n3dsSavePaths(context(ncsd(ID)), SDMC, 'Azahar')
+    assert.equal(paths.saves?.dir, `${title(ZERO, ZERO)}/data`)
+  })
+
+  test('is under the profile that already holds the title, among several', () => {
+    const disk = {
+      dirs: {
+        [`${SDMC}/Nintendo 3DS`]: [ZERO, OTHER],
+        [`${SDMC}/Nintendo 3DS/${ZERO}`]: [ZERO],
+        [`${SDMC}/Nintendo 3DS/${OTHER}`]: [OTHER],
+        [title(ZERO, ZERO)]: []
+      },
+      mtimes: { [`${SDMC}/Nintendo 3DS/${OTHER}/${OTHER}`]: 9 }
+    }
+    const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
+    assert.equal(paths.saves?.dir, `${title(ZERO, ZERO)}/data`)
+  })
+
+  test('is under the most recently written profile when none holds the title', () => {
+    const disk = {
+      dirs: {
+        [`${SDMC}/Nintendo 3DS`]: [ZERO, OTHER],
+        [`${SDMC}/Nintendo 3DS/${ZERO}`]: [ZERO],
+        [`${SDMC}/Nintendo 3DS/${OTHER}`]: [OTHER]
+      },
+      mtimes: { [`${SDMC}/Nintendo 3DS/${OTHER}/${OTHER}`]: 9 }
+    }
+    const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
+    assert.equal(paths.saves?.dir, `${title(OTHER, OTHER)}/data`)
+  })
+
+  test('is nowhere, and says why, when the title id cannot be read', () => {
+    const paths = n3dsSavePaths(context('\0'.repeat(0x4000)), SDMC, 'Azahar')
+    assert.equal(paths.saves, null)
+    assert.deepEqual(paths.unsyncableReason, {
+      key: 'saves.n3dsNoTitleId',
+      params: { emulator: 'Azahar' }
+    })
+  })
+
+  test('is nowhere when the emulator’s SD card was never found', () => {
+    assert.deepEqual(n3dsSavePaths(context(ncsd(ID)), null, 'Azahar'), { saves: null })
   })
 })

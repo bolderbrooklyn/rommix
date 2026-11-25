@@ -680,6 +680,10 @@ export const fr: Catalog = {
   'saves.switchNoProfile':
     '{emulator} n’a pas encore de profil utilisateur : une sauvegarde n’a nulle part où aller. ' +
     'Lancez-le une fois et créez un profil.',
+  'saves.n3dsNoTitleId':
+    'RomMix n’a pas pu lire d’identifiant de titre pour ce jeu, qui est ce avec quoi {emulator} ' +
+    'nomme son dossier de sauvegarde. Un .3ds, .cci, .cxi ou .cia non modifié se résout ' +
+    'automatiquement.',
 
   // -- les détails d'un jeu -------------------------------------------------
 

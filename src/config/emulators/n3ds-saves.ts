@@ -1,4 +1,5 @@
-import type { SaveEnvironment } from './savepaths.ts'
+import { directory, joinPath } from './savepaths.ts'
+import type { SaveContext, SaveEnvironment, SavePaths } from './savepaths.ts'
 
 /**
  * Finding one game's saves in a Citra-lineage emulator's emulated SD card.
@@ -17,6 +18,19 @@ import type { SaveEnvironment } from './savepaths.ts'
  * Writing a pulled save under the wrong one would put another game's data where
  * this game looks for its own.
  */
+
+/** A console id or a user id: a raw 128-bit id, no separators. */
+const ID_DIR = /^[0-9A-Fa-f]{32}$/
+/** Where the tree starts under the emulated SD card. */
+const CONSOLE_DIR = 'Nintendo 3DS'
+/**
+ * The ids an emulator writes under on a clean install, which are all zeros.
+ *
+ * Used when neither level exists yet, since a save restored before the first
+ * launch is the ordinary case on a new machine and the emulator will create
+ * exactly these.
+ */
+const DEFAULT_ID = '0'.repeat(32)
 
 /**
  * How much of the ROM is read to find the id.
@@ -158,4 +172,79 @@ function littleEndianId(bytes: string, at: number): string {
 function bigEndianId(bytes: string, at: number): string {
   const half = (offset: number): string => bigEndian32(bytes, offset).toString(16).padStart(8, '0')
   return `${half(at)}${half(at + 4)}`.toUpperCase()
+}
+
+/**
+ * The `<id0>/<id1>` directory holding this title's saves.
+ *
+ * One candidate is the answer. Of several, one that already has this title
+ * beats the "most recently written" heuristic outright: a tree imported from a
+ * console can hold more than one, and the most recently played would be the
+ * wrong one for a game that has never been run under it. Where no console has
+ * been written yet, the default ids stand.
+ */
+function userDir(env: SaveEnvironment, sdmc: string, titleId: string): string {
+  const root = joinPath(sdmc, CONSOLE_DIR)
+  const candidates = env
+    .dirs(root)
+    .filter((name) => ID_DIR.test(name))
+    .flatMap((id0) =>
+      env
+        .dirs(joinPath(root, id0))
+        .filter((name) => ID_DIR.test(name))
+        .map((id1) => joinPath(root, id0, id1))
+    )
+  if (candidates.length === 0) return joinPath(root, DEFAULT_ID, DEFAULT_ID)
+  if (candidates.length === 1) return candidates[0]
+
+  const owning = candidates.filter((dir) => env.exists(titleDir(dir, titleId)))
+  return newest(env, owning.length > 0 ? owning : candidates)
+}
+
+function newest(env: SaveEnvironment, dirs: readonly string[]): string {
+  let best = dirs[0]
+  let bestTime = -1
+  for (const dir of dirs) {
+    const time = env.newest(dir)
+    if (time > bestTime) {
+      bestTime = time
+      best = dir
+    }
+  }
+  return best
+}
+
+/** `title/<high>/<low>` for an id, the folder the console files a title's data under. */
+function titleDir(user: string, titleId: string): string {
+  return joinPath(user, 'title', titleId.slice(0, 8).toLowerCase(), titleId.slice(8).toLowerCase())
+}
+
+/**
+ * Save paths for one game under a Citra-lineage emulator.
+ *
+ * `sdmc` is the emulator's emulated SD card. The `data` folder under the
+ * title's own is the unit of save data and is synced whole: its files carry no
+ * name that ties them to a game. There are no save states here, because a
+ * state is the emulator's own file and not part of this tree.
+ *
+ * Extra data — `extdata`, which a minority of games keep their progress in
+ * instead — is keyed by an id the ROM does not declare, so it is left alone
+ * rather than guessed at.
+ */
+export function n3dsSavePaths(
+  ctx: SaveContext,
+  sdmc: string | null,
+  emulatorName: string
+): Pick<SavePaths, 'saves' | 'unsyncableReason'> {
+  if (!sdmc) return { saves: null }
+
+  const titleId = n3dsTitleId(ctx.env, ctx.romPath)
+  if (!titleId) {
+    return {
+      saves: null,
+      unsyncableReason: { key: 'saves.n3dsNoTitleId', params: { emulator: emulatorName } }
+    }
+  }
+
+  return { saves: directory(joinPath(titleDir(userDir(ctx.env, sdmc, titleId), titleId), 'data')) }
 }

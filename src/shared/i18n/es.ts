@@ -671,6 +671,10 @@ export const es: Catalog = {
   'saves.switchNoProfile':
     '{emulator} aún no tiene ningún perfil de usuario, así que una partida no tiene adónde ir. ' +
     'Ábrelo una vez y crea un perfil.',
+  'saves.n3dsNoTitleId':
+    'RomMix no pudo leer un identificador de título para este juego, con el que {emulator} ' +
+    'nombra su carpeta de partidas. Un .3ds, .cci, .cxi o .cia sin modificar se resuelve ' +
+    'automáticamente.',
 
   // -- los detalles de un juego ---------------------------------------------
 

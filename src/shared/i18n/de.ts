@@ -686,6 +686,10 @@ export const de: Catalog = {
   'saves.switchNoProfile':
     '{emulator} hat noch kein Benutzerprofil, ein Spielstand hat also nirgendwo hin. Starten Sie ' +
     'ihn einmal und legen Sie ein Profil an.',
+  'saves.n3dsNoTitleId':
+    'RomMix konnte für dieses Spiel keine Title-ID lesen, nach der {emulator} seinen ' +
+    'Spielstandordner benennt. Eine unveränderte .3ds-, .cci-, .cxi- oder .cia-Datei wird ' +
+    'automatisch erkannt.',
 
   // -- die Details eines Spiels ---------------------------------------------
 
