@@ -59,15 +59,6 @@ export interface SaveLocation {
   search?: readonly string[]
   match: SaveMatch
   /**
-   * For a `directory` location: file the archive in the shared slot, as a plain
-   * zip any client can read, rather than under a name RomMix keeps to itself.
-   *
-   * Set where the folder is a unit other clients also send — a 3DS title's
-   * `data` folder — so a save uploaded here appears where they look, and one
-   * they upload is taken back. A `prefix` location always works this way.
-   */
-  sharedSlot?: boolean
-  /**
    * The name a `rom-stem` location files this game under, where it is not the
    * ROM's. Dolphin names its states after the game id the disc declares —
    * `RSBE01.s01` — so that id is what a file here is matched on and what a

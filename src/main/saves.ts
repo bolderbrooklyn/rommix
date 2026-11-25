@@ -127,27 +127,16 @@ const STATE_PULL_LIMIT = 5
 const ARCHIVE_SUFFIX = '.rommix-save.zip'
 
 /**
- * Is this location's archive the one the shared slot holds, under a plain zip
- * name any client can read?
- *
- * A `prefix` location always is. A `directory` one is only when it says so —
- * see `SaveLocation.sharedSlot`.
- */
-function usesSharedSlot(location: SaveLocation): boolean {
-  return location.match === 'prefix' || location.sharedSlot === true
-}
-
-/**
  * Is this server copy an archive to unpack, rather than a file to write?
  *
- * RomMix marks its own with `ARCHIVE_SUFFIX`. For a location in the shared slot
- * any zip is one: the name is not RomMix's to rely on — another client picks
- * its own, and RomM stamps the time into that of every copy it files into a
- * slot.
+ * RomMix marks its own with `ARCHIVE_SUFFIX`. For a `prefix` location any zip
+ * is one: the location holds folders and nothing else, and the name is not
+ * RomMix's to rely on — another client picks its own, and RomM stamps the time
+ * into that of every copy it files into a slot.
  */
 function carriesArchive(location: SaveLocation, fileName: string): boolean {
   if (fileName.endsWith(ARCHIVE_SUFFIX)) return true
-  return usesSharedSlot(location) && fileName.toLowerCase().endsWith('.zip')
+  return location.match === 'prefix' && fileName.toLowerCase().endsWith('.zip')
 }
 
 /**
@@ -233,8 +222,6 @@ interface LocalAsset {
    * the only part of `path` that is this asset's. See `rootsOf`.
    */
   folders?: readonly string[]
-  /** True for a directory save that goes in the shared slot — see `primaryOf`. */
-  sharedSlot?: boolean
 }
 
 /** One kind's files, ready to go, with what sending them needs. */
@@ -466,10 +453,9 @@ export class SaveSync {
       return [
         {
           path: location.dir,
-          fileName: usesSharedSlot(location) ? `${stem}.zip` : `${stem}${ARCHIVE_SUFFIX}`,
+          fileName: location.match === 'prefix' ? `${stem}.zip` : `${stem}${ARCHIVE_SUFFIX}`,
           mtimeMs: newest,
           isDirectory: true,
-          ...(location.sharedSlot ? { sharedSlot: true } : {}),
           ...(location.match === 'prefix' ? { folders: this.ownFolders(location) } : {})
         }
       ]
@@ -585,8 +571,7 @@ export class SaveSync {
    * A `prefix` save is the exception, for neither reason holds: its archive is
    * the game's folders by name, which other clients send and read too, and it is
    * known by any zip name — see `carriesArchive`. Out of the slot, it is a save
-   * the clients that sync only the slot never see, Argosy among them. A
-   * location that sets `sharedSlot` takes the same course for the same reason.
+   * the clients that sync only the slot never see, Argosy among them.
    */
   private primaryOf(
     kind: 'save' | 'state',
@@ -594,7 +579,7 @@ export class SaveSync {
     target: SaveTarget
   ): string | null {
     if (kind === 'state') return null
-    const folders = local.find((asset) => asset.folders !== undefined || asset.sharedSlot)
+    const folders = local.find((asset) => asset.folders !== undefined)
     if (folders) return folders.fileName
     return primarySave(
       local.filter((asset) => !asset.isDirectory).map((asset) => asset.fileName),
@@ -1390,12 +1375,12 @@ export class SaveSync {
       })
     }
 
-    // A save in the shared slot is that slot's and nothing else's: it goes up there
+    // A `prefix` save is the shared slot's and nothing else's: it goes up there
     // (see `primaryOf`), and so does what another client sends for it. A zip
     // under no slot is one somebody set aside, and stays listed rather than
     // unpacked over the save being played.
     const wanted = this.toPull(kind, fitting).filter(
-      (entry) => !usesSharedSlot(location) || entry.slot === AUTOSAVE_SLOT
+      (entry) => location.match !== 'prefix' || entry.slot === AUTOSAVE_SLOT
     )
     if (wanted.length === 0) return { written: 0, offered: remote.length, failed: 0 }
 

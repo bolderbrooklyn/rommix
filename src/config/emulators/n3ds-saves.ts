@@ -246,6 +246,5 @@ export function n3dsSavePaths(
     }
   }
 
-  const dir = joinPath(titleDir(userDir(ctx.env, sdmc, titleId), titleId), 'data')
-  return { saves: { ...directory(dir), sharedSlot: true } }
+  return { saves: directory(joinPath(titleDir(userDir(ctx.env, sdmc, titleId), titleId), 'data')) }
 }
