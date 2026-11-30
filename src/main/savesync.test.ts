@@ -124,6 +124,8 @@ function setUp(
   /** What was sent, with the bytes: the staged file is gone once the upload returns. */
   uploaded: { fileName: string; from: string; slot: string | null; bytes: Buffer }[]
   deleted: number[]
+  /** The ids of the saves downloaded, in order. */
+  fetched: number[]
   store: Store
 } {
   const home = scratch()
@@ -135,6 +137,7 @@ function setUp(
 
   const uploaded: { fileName: string; from: string; slot: string | null; bytes: Buffer }[] = []
   const deleted: number[] = []
+  const fetched: number[] = []
 
   /** What the server hands over: a file's contents, or a zip of a folder. */
   const download = async (to: string): Promise<void> => {
@@ -169,7 +172,8 @@ function setUp(
     devices: async () => (options.serverSays ? refuse() : (options.devices ?? [])),
     // Half the file, then the rest, and no length declared — which is what a
     // pull falls back to RomM's own record for. See `pullKind`.
-    downloadSave: async (_id: number, to: string, onProgress?: Progress) => {
+    downloadSave: async (id: number, to: string, onProgress?: Progress) => {
+      fetched.push(id)
       onProgress?.({ received: 4096, total: 0 })
       return download(to)
     },
@@ -231,6 +235,7 @@ function setUp(
     backups,
     uploaded,
     deleted,
+    fetched,
     store
   }
 }
@@ -1211,7 +1216,7 @@ describe('a save the emulator keeps as a folder', () => {
     assert.match(uploaded[0].fileName, /\.rommix-save\.zip$/)
   })
 
-  test('a folder save is put in a slot of its own, not the one the ecosystem shares', async () => {
+  test('a folder save goes in the rommix slot, not the one the ecosystem shares', async () => {
     const { sync, target, gameDir, uploaded } = switchGame()
     writeFileSync(join(gameDir, 'save.dat'), 'progress')
 
@@ -1223,6 +1228,148 @@ describe('a save the emulator keeps as a folder', () => {
     assert.deepEqual(
       uploaded.map((file) => file.slot),
       ['rommix']
+    )
+  })
+
+  test('a zip RomM stamped in the rommix slot is unpacked into the folder', async () => {
+    // RomM puts the time into the name of every copy it files into a slot,
+    // which displaces the suffix a RomMix archive is otherwise known by.
+    const { sync, target, gameDir } = switchGame({
+      saves: [
+        save({
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'rommix',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { 'save.dat': 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, 'save.dat'), 'utf8'), 'from the server')
+  })
+
+  test('the slot is listed against the folder it was pushed from', async () => {
+    const { sync, target, gameDir } = switchGame({
+      saves: [
+        save({
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'rommix',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ]
+    })
+    writeFileSync(join(gameDir, 'save.dat'), 'progress')
+
+    const assets = await sync.listAssets(7, target)
+
+    assert.equal(assets.length, 1)
+    assert.equal(assets[0].slot, 'rommix')
+    assert.equal(assets[0].localPath, gameDir)
+  })
+
+  test('an older copy in the slot is kept beside the newest rather than pulled', async () => {
+    const { sync, target, gameDir, fetched } = switchGame({
+      saves: [
+        save({
+          id: 1,
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'rommix',
+          updated_at: '2026-07-01T12:00:00.000Z'
+        }),
+        save({
+          id: 2,
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'rommix',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { 'save.dat': 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, 'save.dat'), 'utf8'), 'from the server')
+    assert.deepEqual(fetched, [2])
+  })
+
+  test('a zip somebody set aside under no slot is left alone', async () => {
+    const { sync, target, gameDir } = switchGame({
+      saves: [save({ file_name: 'backup.zip', emulator: 'eden' })],
+      archive: { 'save.dat': 'set aside' }
+    })
+
+    assert.equal((await sync.pullNow(target)).saves, 0)
+    assert.deepEqual(readdirSync(gameDir), [])
+  })
+
+  test('a newer slotless archive counts over an older one in the slot', async () => {
+    // What a device on a RomMix from before the slot goes on sending.
+    const { sync, target, gameDir } = switchGame({
+      saves: [
+        save({
+          id: 1,
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'rommix',
+          updated_at: '2026-07-01T12:00:00.000Z'
+        }),
+        save({
+          id: 2,
+          file_name: `Zelda [${TITLE_ID}].rommix-save.zip`,
+          emulator: 'eden',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ]
+    })
+    const file = join(gameDir, 'save.dat')
+    writeFileSync(file, 'progress')
+    utimesSync(file, new Date('2026-07-15T12:00:00Z'), new Date('2026-07-15T12:00:00Z'))
+
+    const preview = await sync.previewPush(target)
+    assert.equal(preview.files[0].replaces?.isNewer, true)
+
+    const rows = await sync.listAssets(7, target)
+    assert.deepEqual(
+      rows.filter((row) => row.localPath !== null).map((row) => row.id),
+      [2]
+    )
+  })
+
+  test("another emulator's newer archive in the slot does not stand for this folder", async () => {
+    const { sync, target, gameDir } = switchGame({
+      saves: [
+        save({
+          id: 1,
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'rommix',
+          updated_at: '2026-07-01T12:00:00.000Z'
+        }),
+        save({
+          id: 2,
+          file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
+          emulator: 'ryujinx',
+          slot: 'rommix',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ]
+    })
+    writeFileSync(join(gameDir, 'save.dat'), 'progress')
+
+    const rows = await sync.listAssets(7, target)
+
+    assert.deepEqual(rows.map((row) => row.id).sort(), [1, 2])
+    assert.deepEqual(
+      rows.filter((row) => row.localPath !== null).map((row) => row.id),
+      [1]
     )
   })
 
