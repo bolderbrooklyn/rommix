@@ -145,6 +145,8 @@ export interface Settings {
    */
   setupComplete: boolean
   /** Pull newer saves down from RomM before launching. */
+  /** Opt-in, completed EmuDeck downloads only; never rewrite owner metadata. */
+  enrichEsde: boolean
   syncSavesDown: boolean
   /** Push saves/states back to RomM after the game exits. */
   syncSavesUp: boolean
@@ -168,6 +170,8 @@ export interface Settings {
    * somebody who is not playing. See `playCue`.
    */
   navigationSounds: boolean
+  /** Keep the original artwork proportions in game grids and cover shelves. */
+  coverProportions: boolean
   /**
    * Trust a RomM server whose certificate signed itself, or was signed by an
    * authority this machine does not know.

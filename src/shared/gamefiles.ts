@@ -6,10 +6,29 @@ import {
   CONTAINER_SYSTEMS,
   DESCRIPTOR_EXTENSIONS,
   IMAGE_ONLY_SYSTEMS,
+  ROMSET_ARCHIVE_EXTENSIONS,
+  ROMSET_DEPENDENCY_EXTENSIONS,
   ROMSET_SYSTEMS,
   SIDECAR_EXTENSIONS
 } from '../config/romfiles.ts'
 import type { ContainerFormat } from '../config/romfiles.ts'
+
+/** RomM's file_path is the parent on the server; retain subfolders below this ROM. */
+export function romFileName(
+  file: { file_name: string; file_path?: string },
+  rom?: { fs_path?: string; fs_name: string }
+): string | null {
+  if (!file.file_path || !rom?.fs_path) return file.file_name
+  const root = `${rom.fs_path.replace(/\/$/, '')}/${rom.fs_name}`
+  const parent = file.file_path.replace(/\/$/, '')
+  if (parent === root || parent === rom.fs_path.replace(/\/$/, '')) return file.file_name
+  if (!parent.startsWith(root + '/')) return null
+  const name = `${parent.slice(root.length + 1)}/${file.file_name}`
+  return /[\\\0]/.test(name) ||
+    name.split('/').some((part) => !part || part === '.' || part === '..')
+    ? null
+    : name
+}
 
 /**
  * The file at the end of a path.
@@ -65,19 +84,27 @@ export function bytesOf(files: readonly { file_size_bytes: number }[]): number {
  * has nothing left to fetch and its name is no evidence: RomM's `game.zip` is
  * unpacked to a `game.sfc` here. The same goes for that archive once a second
  * file joins it, so an archive whose stem is on this disk is taken as unpacked.
- * By file name alone and whatever the case, since an archive can carry a game a
- * folder deeper than the server's list says it is.
+ * By relative name, ignoring case and allowing one unambiguous archive wrapper.
+ * Distinct disc folders may contain tracks with the same basename.
  */
-export function newFilesOf<File extends { file_name: string }>(
+export function newFilesOf<File extends { file_name: string; file_path?: string }>(
   serverFiles: readonly File[],
-  entry: { path: string; files?: string[] }
+  entry: { path: string; files?: string[]; isDirectory?: boolean },
+  rom?: { fs_path?: string; fs_name: string }
 ): File[] {
   if (serverFiles.length < 2) return []
-  const here = new Set(localFileNames(entry).map((name) => fileNameOf(name).toLowerCase()))
+  const here = new Set(
+    localFileNames(entry).map((name) => name.replaceAll('\\', '/').toLowerCase())
+  )
   const stems = new Set([...here].map(stemOf))
   return serverFiles.filter((file) => {
-    const name = file.file_name.toLowerCase()
+    const relative = entry.isDirectory === false ? file.file_name : romFileName(file, rom)
+    if (relative === null) return true
+    const name = relative.toLowerCase()
     if (here.has(name)) return false
+    // Archives can add a wrapper folder. A unique suffix is still this file;
+    // two discs with the same basename must never stand in for one another.
+    if ([...here].filter((local) => local.endsWith('/' + name)).length === 1) return false
     return !(ARCHIVE_EXTENSIONS.includes(extensionOf(name)) && stems.has(stemOf(name)))
   })
 }
@@ -133,9 +160,11 @@ function stemOf(name: string): string {
 /**
  * The file to launch, or null when nothing in the list qualifies.
  *
- * Anything left after the sidecars are dropped and no descriptor is found
- * falls back to the largest file. Size is only asked of files that could be
- * the game: a manual bigger than the ROM it documents is a sidecar and never
+ * Romsets prefer the archive matching `gameName`, or the only archive present.
+ * Multiple unmatched archives are ambiguous; BIOS size is no guide to a game.
+ * Elsewhere, anything left after the sidecars are dropped and no descriptor is
+ * found falls back to the largest file. Size is only asked of files that could
+ * be the game: a manual bigger than the ROM it documents is a sidecar and never
  * a candidate.
  *
  * `system` is the ES-DE system the game belongs to, and is what excuses a
@@ -144,9 +173,29 @@ function stemOf(name: string): string {
  * it asks the question that has always been asked, which is the right one
  * everywhere else.
  */
-export function chooseLaunchFile(files: readonly GameFile[], system?: string): string | null {
+export function chooseLaunchFile(
+  files: readonly GameFile[],
+  system?: string,
+  gameName?: string
+): string | null {
   const candidates = files.filter((file) => !SIDECARS.has(extensionOf(file.name)))
   if (candidates.length === 0) return null
+
+  if (archiveIsTheRom(system)) {
+    const archives = candidates.filter((file) =>
+      ROMSET_ARCHIVE_EXTENSIONS.includes(extensionOf(file.name))
+    )
+    const expected = gameName ? stemOf(fileNameOf(gameName)).toLowerCase() : null
+    const matching = expected
+      ? archives.filter((file) => stemOf(fileNameOf(file.name)).toLowerCase() === expected)
+      : []
+    if (matching.length === 1) return matching[0].name
+    // Size cannot distinguish a game from a BIOS/parent archive. Do not guess.
+    if (matching.length > 1 || archives.length > 1) return null
+    if (archives.length === 1) return archives[0].name
+    const other = candidates.filter((file) => isLaunchable(file.name, system))
+    return other.length ? largest(other).name : null
+  }
 
   const format = system ? CONTAINER_SYSTEMS[system] : undefined
   if (format) {
@@ -204,6 +253,8 @@ function chooseContainer(candidates: readonly GameFile[], format: ContainerForma
  */
 export function isLaunchable(name: string, system?: string): boolean {
   if (SIDECARS.has(extensionOf(name))) return false
+  if (archiveIsTheRom(system) && ROMSET_DEPENDENCY_EXTENSIONS.includes(extensionOf(name)))
+    return false
   if (system !== undefined && IMAGE_ONLY_SYSTEMS.includes(system)) {
     return !DESCRIPTOR_EXTENSIONS.includes(extensionOf(name))
   }

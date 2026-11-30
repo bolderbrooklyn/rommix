@@ -1,8 +1,15 @@
-import { BrowserWindow, app, protocol } from 'electron'
+import { BrowserWindow, app, ipcMain, protocol } from 'electron'
+import { join } from 'node:path'
 import { IMAGE_SCHEME, RomMixApp } from './app.ts'
 import { registerIpc } from './ipc/index.ts'
 import { log, logSession } from './log.ts'
 import { ensureRoot } from './root.ts'
+import { startNativeGamepads } from './input/native-gamepad.ts'
+import { configureInputProbe } from './input/probe.ts'
+import { configureRemix } from './remix.ts'
+
+configureRemix(app)
+configureInputProbe(app)
 
 /** RomMix main process bootstrap. */
 
@@ -21,7 +28,13 @@ process.on('unhandledRejection', (cause) => log.error('app', 'unhandled rejectio
 protocol.registerSchemesAsPrivileged([
   {
     scheme: IMAGE_SCHEME,
-    privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: true }
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      bypassCSP: true,
+      stream: true
+    }
   }
 ])
 
@@ -45,6 +58,9 @@ protocol.registerSchemesAsPrivileged([
 function applyDisplayFlags(): void {
   app.commandLine.appendSwitch('enable-features', 'WaylandWindowDecorations')
   app.commandLine.appendSwitch('enable-smooth-scrolling')
+  // Linux preview video: VA-API disconnected on the verified gamescope host.
+  // Software video decoding keeps UI acceleration and external emulators intact.
+  if (process.platform === 'linux') app.commandLine.appendSwitch('disable-accelerated-video-decode')
 }
 
 // Before the single-instance lock, which starts enough of the browser process
@@ -75,6 +91,7 @@ if (!app.requestSingleInstanceLock()) {
   const rommix = new RomMixApp()
   /** Set by the first quit, so the second one is let through. See below. */
   let quitting = false
+  let stopNativeGamepads = (): void => undefined
 
   void app.whenReady().then(async () => {
     const took = log.since()
@@ -88,6 +105,18 @@ if (!app.requestSingleInstanceLock()) {
     await rommix.offline.sweep(rommix.store.installed)
     await rommix.refreshEmulators()
     registerIpc(rommix)
+    const native = startNativeGamepads(
+      app.isPackaged
+        ? join(process.resourcesPath, 'linux-gamepad.py')
+        : join(app.getAppPath(), 'src/main/input/linux-gamepad.py'),
+      (state) => {
+        rommix.send('input:native-gamepads', state)
+        rommix.player.nativeGamepads(state)
+      },
+      (message) => log.info('input', message)
+    )
+    stopNativeGamepads = native.stop
+    ipcMain.handle('input:native-gamepads', () => native.current())
     rommix.createWindow()
     // After the window, which is what the first result is announced to. The
     // check itself is delayed — see `Updater.schedule`.
@@ -130,6 +159,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('before-quit', (event) => {
     if (quitting) return
     quitting = true
+    stopNativeGamepads()
     event.preventDefault()
     void rommix.shutdown().finally(() => app.quit())
   })

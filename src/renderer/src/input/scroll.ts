@@ -16,6 +16,7 @@
  * what "up" means to someone holding the stick.
  */
 const SNAP_TO_EDGE_PX = 260
+const MODAL_BOUNDARY = '[role="dialog"][aria-modal="true"]'
 
 /**
  * How this page is allowed to scroll.
@@ -51,6 +52,7 @@ function scrollParentsOf(element: HTMLElement): {
   let vertical: HTMLElement | null = null
   let horizontal: HTMLElement | null = null
   let node = element.parentElement
+  const boundary = element.closest(MODAL_BOUNDARY)
 
   while (node && !(vertical && horizontal)) {
     const style = getComputedStyle(node)
@@ -60,6 +62,9 @@ function scrollParentsOf(element: HTMLElement): {
     if (!horizontal && scrolls(style.overflowX) && node.scrollWidth > node.clientWidth) {
       horizontal = node
     }
+    // A dialog may be mounted inside a scrolling library. Its controls must
+    // never discover that background (or an outer dialog) as their scroller.
+    if (node === boundary) break
     node = node.parentElement
   }
   return { vertical, horizontal }
@@ -73,6 +78,12 @@ function scrolls(overflow: string): boolean {
 /** The nearest ancestor that actually scrolls, if there is one. */
 function scrollParentOf(element: HTMLElement): HTMLElement | null {
   return scrollParentsOf(element).vertical
+}
+
+/** Nested focus zones can share one scroller (library toolbar and games). */
+export function shareScrollParent(first: HTMLElement, second: HTMLElement): boolean {
+  const parent = scrollParentOf(first)
+  return parent !== null && parent === scrollParentOf(second)
 }
 
 /**
@@ -108,6 +119,23 @@ function revealAcross(element: HTMLElement, shelf: HTMLElement | null): void {
 export function revealElement(element: HTMLElement): void {
   // One walk for both axes, this being the caller that wants both.
   const { vertical: scroller, horizontal: shelf } = scrollParentsOf(element)
+  const inDialog = element.closest(MODAL_BOUNDARY) !== null
+  if (inDialog) revealAcross(element, shelf)
+  if (scroller && (inDialog || element.closest('[data-focus-collection]'))) {
+    // Repeated focus moves must finish before the next input. Restarting a
+    // smooth animation every 90 ms lets selection run several rows off screen.
+    const card = element.getBoundingClientRect()
+    const view = scroller.getBoundingClientRect()
+    const style = getComputedStyle(scroller)
+    const top = view.top + (parseFloat(style.scrollPaddingTop) || 12)
+    const bottom = view.bottom - (parseFloat(style.scrollPaddingBottom) || 12)
+    const delta = card.top < top ? card.top - top : card.bottom > bottom ? card.bottom - bottom : 0
+    scroller.scrollTo({ top: scroller.scrollTop + delta, behavior: 'instant' })
+    return
+  }
+  // Native scrollIntoView also walks ancestors beyond a fixed-position dialog.
+  // A header/footer without an inner scroller is already visible; leave it put.
+  if (inDialog) return
   revealAcross(element, shelf)
 
   if (scroller) {

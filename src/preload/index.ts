@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
+import type { NativeGamepads } from '@shared/native-gamepad'
 import type {
   BiosProgress,
   ConnectPayload,
@@ -38,6 +39,10 @@ function subscribe<T>(channel: string, listener: (payload: T) => void): () => vo
 }
 
 const bridge: RomMixBridge = {
+  nativeGamepads: {
+    current: () => ipcRenderer.invoke('input:native-gamepads'),
+    onState: (listener) => subscribe<NativeGamepads>('input:native-gamepads', listener)
+  },
   server: {
     status: () => ipcRenderer.invoke('server:status'),
     connect: (payload: ConnectPayload) => ipcRenderer.invoke('server:connect', payload),
@@ -51,9 +56,14 @@ const bridge: RomMixBridge = {
   library: {
     platforms: () => ipcRenderer.invoke('library:platforms'),
     collections: () => ipcRenderer.invoke('library:collections'),
+    createCollection: (name: string) => ipcRenderer.invoke('library:createCollection', name),
     virtualCollections: () => ipcRenderer.invoke('library:virtualCollections'),
     platformCounts: (platformIds: number[], search: string) =>
       ipcRenderer.invoke('library:platformCounts', platformIds, search),
+    randomRom: () => ipcRenderer.invoke('library:randomRom'),
+    anniversaries: (day: string, offset?: number) =>
+      ipcRenderer.invoke('library:anniversaries', day, offset),
+    filterCatalog: (query: RomQuery) => ipcRenderer.invoke('library:filterCatalog', query),
     roms: (query: RomQuery) => ipcRenderer.invoke('library:roms', query),
     rom: (id: number) => ipcRenderer.invoke('library:rom', id),
     playTime: (romId: number) => ipcRenderer.invoke('library:playTime', romId),
@@ -137,6 +147,7 @@ const bridge: RomMixBridge = {
       subscribe<UpdateStatus>('update:status', listener)
   },
   system: {
+    esdeStatus: () => ipcRenderer.invoke('system:esdeStatus'),
     settings: () => ipcRenderer.invoke('system:settings'),
     updateSettings: (patch: Partial<Settings>) =>
       ipcRenderer.invoke('system:updateSettings', patch),

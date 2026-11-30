@@ -195,6 +195,10 @@ export interface RommRaAchievement {
 
 /** GET /api/platforms (`PlatformSchema`). */
 export interface RommPlatform {
+  /** Optional server metadata; absent fields stay unclassified. */
+  family_name?: string | null
+  category?: string | null
+  generation?: number | null
   id: number
   slug: string
   fs_slug: string
@@ -280,6 +284,10 @@ export interface RommRomMetadata {
   genres: string[]
   franchises: string[]
   companies: string[]
+  /** Separate merged roles supplied by newer RomM servers. */
+  developers?: string[]
+  publishers?: string[]
+  collections?: string[]
   game_modes: string[]
   age_ratings: string[]
   player_count: string
@@ -304,9 +312,9 @@ export interface RommRomMetadata {
  * none marked, it still returns one, by RomM's own order — which no field
  * names. See `RommRomUser.is_main_sibling`.
  *
- * `fs_name_no_ext` and `fs_name_no_tags` are both here because the difference
- * between them is the only thing that tells two versions apart on screen: what
- * is left after the shared name is the region and revision this copy carries.
+ * `name` can distinguish versions even when filenames are short codes.
+ * `fs_name_no_ext` preserves region and revision tags when metadata names are
+ * shared; `fs_name_no_tags` is the base filename without those tags.
  */
 export interface RommSiblingRom {
   id: number
@@ -318,6 +326,8 @@ export interface RommSiblingRom {
 
 /** GET /api/roms items (`SimpleRomSchema`) and GET /api/roms/{id} (`DetailedRomSchema`). */
 export interface RommRom {
+  /** Optional on older servers; authoritative alphabetical order key. */
+  name_sort_key?: string | null
   id: number
   name: string | null
   slug: string | null
@@ -339,6 +349,7 @@ export interface RommRom {
   path_cover_large: string | null
   url_cover: string | null
   path_video: string | null
+  ss_metadata?: RommArtwork | null
 
   /**
    * The scanned manual, which RomM serves as a PDF like any other asset.
@@ -637,6 +648,7 @@ export interface RommPlaySessionEntry {
 
 /** Query parameters RomMix passes to GET /api/roms. */
 export interface RomQuery {
+  filters?: import('../library-filters.ts').LibraryFilters
   search_term?: string
   platform_ids?: number[]
   collection_id?: number
@@ -657,4 +669,18 @@ export interface RomQuery {
   order_dir?: 'asc' | 'desc'
   limit?: number
   offset?: number
+}
+
+/** Optional ScreenScraper media paths exposed by RomM 5.4.1. */
+type RommArtwork = {
+  fanart_path?: string | null
+  box2d_path?: string | null
+  box2d_back_path?: string | null
+  box3d_path?: string | null
+  physical_path?: string | null
+  marquee_path?: string | null
+  logo_path?: string | null
+  title_screen_path?: string | null
+  miximage_path?: string | null
+  miximage_v2_path?: string | null
 }

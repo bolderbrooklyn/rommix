@@ -14,7 +14,7 @@ import { readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { EmulatorState } from '@config/emulators'
-import { SHARED_LIBRARY, type DownloadItem, type RommRom } from '@shared/types'
+import { SHARED_LIBRARY, type DownloadItem, type InstalledRom, type RommRom } from '@shared/types'
 import { spaceOf } from './disk.ts'
 import { DownloadManager } from './downloads.ts'
 import { Library } from './library.ts'
@@ -61,6 +61,167 @@ function scratch(): string {
   return dir
 }
 
+for (const perFile of [true, false]) {
+  test(`multidisc download uses one launch unit through ${perFile ? 'individual files' : 'archive'}`, async () => {
+    const bodies = {
+      'Disc 2/Game.cue': 'FILE "track.bin" BINARY',
+      'Disc 2/track.bin': 'second',
+      'Disc 1/Game.cue': 'FILE "track.bin" BINARY',
+      'Disc 1/track.bin': 'first'
+    }
+    const game = rom({
+      id: 21,
+      name: 'Game',
+      fs_name: 'Game',
+      fs_name_no_ext: 'Game',
+      fs_extension: '',
+      fs_path: 'roms/saturn',
+      platform_slug: 'saturn',
+      platform_fs_slug: 'saturn',
+      has_multiple_files: true,
+      files: Object.entries(bodies).map(([name, body], index) => ({
+        id: index + 1,
+        rom_id: 21,
+        file_name: name.split('/').at(-1)!,
+        file_path: 'roms/saturn/Game/' + name.slice(0, name.lastIndexOf('/')),
+        file_size_bytes: Buffer.byteLength(body),
+        crc_hash: null,
+        md5_hash: null,
+        sha1_hash: null
+      }))
+    } as Partial<RommRom>)
+    const emulator = {
+      id: 'emudeck',
+      name: 'EmuDeck',
+      install: null,
+      paths: { roms: join(scratch(), 'roms') }
+    } as unknown as EmulatorState
+    let completed: InstalledRom | undefined
+    const f = manager({
+      shared: false,
+      emulator,
+      perFile,
+      zip: bodies,
+      fileBodies: Object.fromEntries(
+        Object.entries(bodies).map(([name, body]) => ['roms/saturn/Game/' + name, body])
+      ),
+      roms: { 21: game },
+      onCompleted: async (_rom, entry) => {
+        completed = entry
+      }
+    })
+    f.store.updateSettings({ enrichEsde: true })
+    await f.downloads.enqueue(game)
+    assert.equal((await settled(f.downloads, 21)).state, 'done')
+    const entry = f.store.getInstalled(21)!
+    assert.equal(entry.path, join(emulator.paths.roms!, 'saturn/Game.m3u'))
+    assert.equal(readFileSync(entry.launchPath, 'utf8'), './Disc 1/Game.cue\n./Disc 2/Game.cue\n')
+    assert.equal(readFileSync(join(entry.path, 'Disc 1/track.bin'), 'utf8'), 'first')
+    assert.equal(readFileSync(join(entry.path, 'Disc 2/track.bin'), 'utf8'), 'second')
+    assert.equal(completed?.launchPath, entry.launchPath)
+    assert.equal(await f.library.launchTarget(entry), entry.launchPath)
+    assert.deepEqual(f.store.pending, [])
+    // Read-only rediscovery after loss of the index recognises the new layout.
+    f.store.removeInstalled(21)
+    await f.library.adopt([game])
+    assert.equal(f.store.getInstalled(21)?.launchPath, entry.launchPath)
+    await f.library.uninstall(21)
+    assert.equal(existsSync(entry.path), false)
+  })
+}
+
+for (const perFile of [true, false]) {
+  const packages: Record<string, Record<string, string>> = {
+    'Server order.m3u': {
+      'Server order.m3u': '#EXTM3U\r\n./Disc 2/Game.chd\r\n./Disc 1/Game.chd\r\n',
+      'Disc 1/Game.chd': 'first',
+      'Disc 2/Game.chd': 'second'
+    },
+    'Bundle.cue': { 'Bundle.cue': 'FILE "tracks/track.bin" BINARY\n', 'tracks/track.bin': 'track' },
+    'bundle.cue': { 'bundle.cue': 'FILE "track.bin" BINARY\n', 'track.bin': 'track' },
+    'Bundle.gdi': { 'Bundle.gdi': '1\n1 0 4 2352 track01.bin 0\n', 'track01.bin': 'track' },
+    'Bundle.chd': { 'Bundle.chd': 'image', 'manual.pdf': 'manual' }
+  }
+  for (const [launch, bodies] of Object.entries(packages)) {
+    test(`fresh ${launch} is one ES-DE entry through ${perFile ? 'files' : 'archive'}`, async () => {
+      const game = rom({
+        id: 23,
+        name: 'Bundle',
+        fs_name: 'Bundle',
+        fs_name_no_ext: 'Bundle',
+        fs_extension: '',
+        fs_path: 'roms/saturn',
+        platform_slug: 'saturn',
+        platform_fs_slug: 'saturn',
+        has_multiple_files: true,
+        files: Object.entries(bodies).map(([name, body], index) => ({
+          id: index + 1,
+          rom_id: 23,
+          file_name: name.split('/').at(-1)!,
+          file_path:
+            'roms/saturn/Bundle' +
+            (name.includes('/') ? '/' + name.slice(0, name.lastIndexOf('/')) : ''),
+          file_size_bytes: Buffer.byteLength(body!),
+          crc_hash: null,
+          md5_hash: null,
+          sha1_hash: null
+        }))
+      } as Partial<RommRom>)
+      const emulator = {
+        id: 'emudeck',
+        name: 'EmuDeck',
+        install: null,
+        paths: { roms: join(scratch(), 'roms') }
+      } as unknown as EmulatorState
+      const f = manager({
+        shared: false,
+        emulator,
+        perFile,
+        zip: bodies,
+        fileBodies: Object.fromEntries(
+          Object.entries(bodies).map(([name, body]) => ['roms/saturn/Bundle/' + name, body])
+        ),
+        roms: { 23: game }
+      })
+      f.store.updateSettings({ enrichEsde: true })
+      await f.downloads.enqueue(game)
+      assert.equal((await settled(f.downloads, 23)).state, 'done')
+      const entry = f.store.getInstalled(23)!
+      assert.equal(entry.path, join(emulator.paths.roms!, 'saturn', launch))
+      assert.equal(entry.launchPath, join(entry.path, launch))
+      assert.equal(
+        entry.playlist,
+        undefined,
+        'supplied files are not claimed as a generated playlist'
+      )
+      for (const [name, body] of Object.entries(bodies))
+        assert.equal(readFileSync(join(entry.path, name), 'utf8'), body)
+      assert.equal(await f.library.launchTarget(entry), entry.launchPath)
+      f.store.removeInstalled(23)
+      if (launch === 'Server order.m3u') {
+        await f.library.adopt([
+          {
+            ...game,
+            files: game.files.map((file) => ({
+              ...file,
+              file_size_bytes: file.file_size_bytes + 1
+            }))
+          }
+        ])
+        assert.equal(
+          f.store.getInstalled(23),
+          undefined,
+          'a differently named package needs matching server files'
+        )
+      }
+      await f.library.adopt([game])
+      assert.equal(f.store.getInstalled(23)?.launchPath, entry.launchPath)
+      await f.library.uninstall(23)
+      assert.equal(existsSync(entry.path), false)
+    })
+  }
+}
+
 function rom(fields: Partial<RommRom> = {}): RommRom {
   return {
     id: 1,
@@ -80,6 +241,169 @@ function rom(fields: Partial<RommRom> = {}): RommRom {
   } as RommRom
 }
 
+for (const perFile of [true, false]) {
+  for (const enrichEsde of [false, true]) {
+    for (const [set, bodies] of Object.entries<Record<string, string>>({
+      sf2: { 'sf2.zip': 'program', 'readme.txt': 'notes' },
+      mslug: { 'mslug.zip': 'program', 'neogeo.zip': 'larger BIOS bytes' },
+      kinst2: {
+        'kinst2.zip': 'program',
+        'kinst2/kinst2.chd': 'much larger disk bytes',
+        'kinst2.m3u': 'owner playlist'
+      }
+    })) {
+      test(`arcade ${set} preserves its package via ${perFile ? 'files' : 'archive'} with ES-DE ${enrichEsde}`, async () => {
+        const game = rom({
+          fs_name: set,
+          fs_name_no_ext: set,
+          fs_path: 'roms/arcade',
+          fs_extension: '',
+          platform_slug: 'arcade',
+          platform_fs_slug: 'arcade',
+          // A nested CHD can accompany one top-level ZIP despite a false summary flag.
+          has_multiple_files: set !== 'kinst2',
+          files: Object.entries(bodies).map(([name, body], id) => ({
+            id,
+            file_name: name.split('/').at(-1)!,
+            file_path:
+              'roms/arcade/' +
+              set +
+              (name.includes('/') ? '/' + name.slice(0, name.lastIndexOf('/')) : ''),
+            file_size_bytes: Buffer.byteLength(body)
+          }))
+        } as Partial<RommRom>)
+        const emulator = {
+          id: 'emudeck',
+          name: 'EmuDeck',
+          install: null,
+          paths: { roms: join(scratch(), 'roms') }
+        } as unknown as EmulatorState
+        let completed: InstalledRom | undefined
+        const f = manager({
+          shared: false,
+          emulator,
+          perFile,
+          zip: bodies,
+          fileBodies: Object.fromEntries(
+            Object.entries(bodies).map(([name, body]) => ['roms/arcade/' + set + '/' + name, body])
+          ),
+          onCompleted: async (_rom, entry) => {
+            completed = entry
+          }
+        })
+        f.store.updateSettings({ enrichEsde })
+        await f.downloads.enqueue(game)
+        assert.equal((await settled(f.downloads, 1)).state, 'done')
+        const installed = f.store.getInstalled(1)!
+        assert.equal(
+          installed.path,
+          join(emulator.paths.roms!, 'arcade', set + (enrichEsde ? '.zip' : ''))
+        )
+        assert.equal(installed.launchPath, join(installed.path, set + '.zip'))
+        assert.equal(completed?.path, installed.path)
+        assert.equal(await f.library.launchTarget(installed), installed.launchPath)
+        for (const [name, body] of Object.entries(bodies))
+          assert.equal(readFileSync(join(installed.path, name), 'utf8'), body)
+        assert.equal(installed.playlist, undefined)
+        f.store.removeInstalled(1)
+        await f.library.adopt([game])
+        assert.equal(f.store.getInstalled(1)?.launchPath, installed.launchPath)
+        await f.library.uninstall(1)
+        assert.equal(existsSync(installed.path), false)
+      })
+    }
+  }
+}
+
+for (const legacy of [false, true]) {
+  test(`resumed CHD set ${legacy ? 'preserves an older unowned folder' : 'generates once and checks a changed runner'}`, async () => {
+    const game = rom({
+      id: 22,
+      fs_name: 'Bundle',
+      fs_name_no_ext: 'Bundle',
+      fs_extension: '',
+      platform_slug: 'psx',
+      platform_fs_slug: 'psx',
+      has_multiple_files: true,
+      files: ['Bundle (Disc 2).chd', 'Bundle (Disc 1).chd'].map((file_name, id) => ({
+        id,
+        file_name,
+        file_size_bytes: 8
+      }))
+    } as Partial<RommRom>)
+    const emulator = {
+      id: 'retroarch',
+      name: 'RetroArch',
+      install: null,
+      paths: { roms: join(scratch(), 'roms') }
+    } as unknown as EmulatorState
+    const f = manager({ emulator, perFile: true, breakAfter: 2 })
+    await f.downloads.enqueue(game)
+    assert.equal((await settled(f.downloads, 22)).state, 'paused')
+    const path = f.store.pending[0].targetPath
+    assert.equal(existsSync(join(path, 'Bundle.m3u')), false)
+    assert.equal(new Store(join(f.root, 'config')).pending[0].freshFolder, path)
+    if (legacy) {
+      const held = f.store.pending[0]
+      delete held.freshFolder
+      f.store.setPending(held)
+    }
+    await f.downloads.enqueue(game)
+    assert.equal((await settled(f.downloads, 22)).state, 'done')
+    const entry = f.store.getInstalled(22)!
+    if (legacy) {
+      assert.equal(entry.path, path)
+      assert.equal(entry.playlist, undefined)
+      assert.equal(existsSync(join(path, 'Bundle.m3u')), false)
+      return
+    }
+    assert.equal(
+      readFileSync(entry.launchPath, 'utf8'),
+      './Bundle (Disc 1).chd\n./Bundle (Disc 2).chd\n'
+    )
+    assert.deepEqual(new Store(join(f.root, 'config')).getInstalled(22)?.playlist, entry.playlist)
+    await assert.rejects(f.library.launchTarget(entry, 'unverified-runner'))
+    assert.equal(await f.library.launchTarget(entry, 'swanstation'), entry.launchPath)
+  })
+}
+
+test('adoption and additions preserve the existing game folder and launch target', async () => {
+  const game = rom({
+    id: 23,
+    fs_name: 'Old',
+    fs_name_no_ext: 'Old',
+    fs_extension: '',
+    platform_slug: 'psx',
+    platform_fs_slug: 'psx',
+    has_multiple_files: true,
+    files: ['Old (Disc 1).chd', 'Old (Disc 2).chd'].map((file_name, id) => ({
+      id,
+      file_name,
+      file_size_bytes: 8
+    }))
+  } as Partial<RommRom>)
+  const emulator = {
+    id: 'emudeck',
+    name: 'EmuDeck',
+    install: null,
+    paths: { roms: join(scratch(), 'roms') }
+  } as unknown as EmulatorState
+  const f = manager({ shared: false, emulator, perFile: true })
+  f.store.updateSettings({ enrichEsde: true })
+  const folder = join(emulator.paths.roms!, 'psx/Old')
+  mkdirSync(folder, { recursive: true })
+  writeFileSync(join(folder, 'Old (Disc 1).chd'), 'owner disc')
+  await f.library.adopt([game])
+  const original = f.store.getInstalled(23)!
+  await f.downloads.enqueue(game, true)
+  assert.equal((await settled(f.downloads, 23)).state, 'done')
+  assert.equal(f.store.getInstalled(23)?.path, folder)
+  assert.equal(f.store.getInstalled(23)?.launchPath, original.launchPath)
+  assert.equal(readFileSync(join(folder, 'Old (Disc 1).chd'), 'utf8'), 'owner disc')
+  assert.equal(existsSync(join(folder, 'Old.m3u')), false)
+  assert.equal(existsSync(folder + '.m3u'), false)
+})
+
 /**
  * A client that answers with the ROM it is handed and writes the bytes asked
  * for.
@@ -91,6 +415,7 @@ function rom(fields: Partial<RommRom> = {}): RommRom {
 function fakeClient(
   options: {
     contents?: string
+    fileBodies?: Record<string, string>
     roms?: Record<number, RommRom>
     breakAfter?: number
     /** How the break reads: an unreachable server, or something else. */
@@ -129,7 +454,7 @@ function fakeClient(
       return { available: options.perFile === true, resumable: options.ranges !== false }
     },
     async downloadRomFile(
-      file: { file_name: string; file_size_bytes: number },
+      file: { file_name: string; file_path?: string; file_size_bytes: number },
       destination: string,
       onProgress: (progress: { received: number; total: number }) => void,
       _signal: AbortSignal,
@@ -146,7 +471,9 @@ function fakeClient(
         await writeFile(`${destination}.part`, '0'.repeat(options.breakAfter))
         throw new (options.breakReason ?? RommError)('the transfer from RomM kept breaking off')
       }
-      const contents = '0'.repeat(file.file_size_bytes)
+      const contents =
+        options.fileBodies?.[`${file.file_path}/${file.file_name}`] ??
+        '0'.repeat(file.file_size_bytes)
       await rm(`${destination}.part`, { force: true })
       await writeFile(destination, contents)
       onProgress({ received: contents.length, total: contents.length })
@@ -200,6 +527,7 @@ function fakeClient(
       if (options.zip) {
         const inside = scratch()
         for (const [name, body] of Object.entries(options.zip)) {
+          mkdirSync(join(inside, name, '..'), { recursive: true })
           writeFileSync(join(inside, name), body)
         }
         const bytes = await zipDirectory(inside, destination)
@@ -230,6 +558,7 @@ function manager(
     emulator?: EmulatorState | null
     shared?: boolean
     contents?: string
+    fileBodies?: Record<string, string>
     breakAfter?: number
     ranges?: boolean
     perFile?: boolean
@@ -240,6 +569,7 @@ function manager(
     breakTimes?: number
     /** An existing folder to open again, for the case of a restart. */
     store?: Store
+    onCompleted?: (game: RommRom, entry: InstalledRom) => Promise<void>
   } = {}
 ): {
   downloads: DownloadManager
@@ -264,7 +594,7 @@ function manager(
       new RommClient(store).verifyUnpacked(game, path)
   })
   const library = new Library(store, client, cache(client), () => options.emulator ?? null)
-  const downloads = new DownloadManager(store, client, library)
+  const downloads = new DownloadManager(store, client, library, () => null, options.onCompleted)
   return { downloads, library, store, root, client, resumed }
 }
 
@@ -2048,4 +2378,21 @@ describe('the room on the drive', () => {
 
     assert.equal((await settled(downloads, 1)).state, 'done')
   })
+})
+
+test('enrichment receives only a completed recorded download and cannot fail installation', async () => {
+  let completed = 0
+  const { downloads, store } = manager({
+    onCompleted: async (game, entry) => {
+      completed++
+      assert.equal(game.id, entry.romId)
+      assert.ok(existsSync(entry.launchPath))
+      assert.ok(store.getInstalled(entry.romId))
+      throw new Error('Synthetic metadata failure')
+    }
+  })
+  assert.equal(completed, 0)
+  await downloads.enqueue(rom())
+  assert.equal((await settled(downloads, 1)).state, 'done')
+  assert.equal(completed, 1)
 })

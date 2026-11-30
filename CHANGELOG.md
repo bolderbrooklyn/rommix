@@ -4,6 +4,20 @@ Newest first. `npm run release` adds the entry for a version, falling back to th
 commit subjects and ids since the previous tag — so write the section by hand
 before releasing if you want prose instead. See [Releasing](README.md#releasing).
 
+## 0.26.0-remix.1 — 2026-11-24
+
+This release brings the changes from
+[RomMix 0.26.0](https://github.com/leclercb/rommix/releases/tag/v0.26.0) to Remix.
+
+- **PlayStation 3.** RPCS3 can launch folder-based games and ISO images.
+- **PCSX2 saves.** Sync PS2 saves per game with a folder memory card. RomMix
+  uses the card assigned in PCSX2's settings and matches saves by disc serial.
+- **CHD saves.** RomMix reads PS2 and PSP game IDs from supported CHD images
+  and handles incomplete sector reads and missing image hashes more reliably.
+- **Fonts.** Inter and JetBrains Mono Latin fonts ship with the app.
+- **Maintenance.** Updated Electron and other dependencies. The app tests
+  now use Xvfb correctly in Wayland sessions.
+
 ## 0.26.0 — 2026-11-24
 
 - fix: draw test:app on Xvfb in a Wayland session (cee8ac4)
@@ -15,6 +29,23 @@ before releasing if you want prose instead. See [Releasing](README.md#releasing)
 - feat: read the PS2 and PSP serial from a CHD image (487da41)
 - feat: add RPCS3 for the PS3 (8ae674e)
 - feat: sync PS2 saves from a PCSX2 folder card (0499d97)
+
+## 0.25.0-remix.1 — 2026-11-20
+
+- Updated to RomMix 0.25.0, including an emulator AppImage picker, opt-in
+  self-signed certificates, and RetroArch save and state fixes.
+- RomM browser play and streaming share the launch menu with local emulator
+  options. Open it using the arrow beside Play or Download.
+- RomM's browser player follows the interface scale and supports native Linux
+  gamepad input. The first active gamepad takes Player 1. Hold Start, Options,
+  or Esc to exit. The exit hint disappears after six seconds.
+- Library covers keep their proportions by default. Turn off Preserve cover
+  proportions in Settings → General to use equal-width cards in the grid and
+  cover shelves.
+- Minor UI optimizations for Steam Deck. Auto scale is more readable at
+  1280 × 800, and tighter game-card spacing gives video previews more room
+  above the controller hints.
+- Improved directional focus in rows that are still scrolling.
 
 ## 0.25.0 — 2026-11-19
 
@@ -30,6 +61,51 @@ before releasing if you want prose instead. See [Releasing](README.md#releasing)
 - test(app): wait for the scroll to settle after each press (1febe4c)
 - feat: keep cover proportions on shelves and grids (63b255a)
 - chore(deps): bump softprops/action-gh-release (b07b618)
+
+## 0.24.0-remix.3 — 2026-11-11
+
+- Expanded the interface to 21 language choices, covering RomM's language set
+  plus Ukrainian and Belarusian, including UK/US English and
+  Simplified/Traditional Chinese.
+- New translations are AI-generated, using RomM as a terminology reference.
+  Client-specific messages were translated separately. Native-speaker
+  corrections are welcome.
+- Added a scrollable language dropdown in Settings and initial setup, with
+  native language names and keyboard/controller navigation.
+- Minor UI fixes.
+
+## 0.24.0-remix.2 — 2026-11-09
+
+- Version choices now show distinct titles from RomM, with the ROM filename
+  underneath. When titles are shared or missing, filenames keep region,
+  revision and translation differences visible. This works across platforms.
+- The pending-save notice now points to Push saves without incorrectly blaming
+  the confirmation setting after an upload fails.
+
+## 0.24.0-remix.1 — 2026-11-09
+
+- Updated to RomMix 0.24.0, including upstream Switch 2/Eglantine integration
+  and save-sync fixes.
+- Multidisc downloads can generate an M3U for compatible launchers. Recognition
+  supports numeric labels (including Disc 0), Roman numerals and letters such as
+  Disc A/Disc B, without game or system-specific rules. Supplied playlists keep
+  their contents and disc order.
+- With experimental EmuDeck/ES-DE enrichment enabled, supported fresh multidisc,
+  single-disc and arcade packages appear as one game with metadata and artwork.
+  This includes supplied root M3U files, CUE/BIN and GDI discs, and ZIP/CHD sets.
+  Existing ES-DE edits and emulator selections are preserved; writes still wait
+  until ES-DE is closed.
+- Added EmuDeck MAME launch options and corrected launch-file selection for
+  arcade bundles with BIOS archives or CHD companions.
+- Game cards now have one status action, an emulator-choice menu beside Play,
+  and focus returns to Download after a successful uninstall.
+- Download progress appears once in the transfer panel. Pause, Resume and Cancel
+  keep their icons and labels without repeating the percentage.
+
+The new ES-DE folder layout applies to fresh downloads. Existing installations
+are not renamed automatically, and incomplete or ambiguous packages keep their
+original layout. Separate RomM records are not combined into one multidisc game.
+EmuDeck/ES-DE enrichment remains optional and experimental.
 
 ## 0.24.0 — 2026-11-07
 
@@ -54,6 +130,28 @@ before releasing if you want prose instead. See [Releasing](README.md#releasing)
 - feat: switch save and state sync separately (b5d59c6)
 - feat: choose the RetroArch core per system (a2952fe)
 - fix: run RetroDECK PS3 disc images with RPCS3 (66bcd71)
+
+## 0.23.0-remix.1 — 2026-11-07
+
+First RomMix-Remix release, based on RomMix 0.23.0 and upstream changes through
+`b5d59c6`. Original MIT attribution and upstream history are preserved.
+
+- Native Linux controller input, reconnect handling and protection against held
+  buttons when returning from an emulator or the Steam menu.
+- Dedicated Home, Systems, Collections and Search, with platform carousels,
+  adjustable cover grids, full-width tables and server-backed filters.
+- Richer game cards with artwork, screenshots, video, version selection and
+  collection/status actions; compact menus and consistent controller navigation.
+- Optional experimental EmuDeck/ES-DE export of missing metadata and available
+  media after downloads. Existing edits and media are preserved; writes wait
+  until ES-DE is closed. Miximage composition stays with ES-DE's native generator.
+- Separate fork profile and updates, with the original RomMix application icon.
+- Steam Deck and Bazzite checks cover menus, downloads, game launch and return;
+  the Deck trial also confirms gameplay audio and ES-DE metadata/media export.
+
+Existing RomMix downloads, BIOS, emulator integration, save/state synchronization
+and offline workflows remain. ES-DE enrichment is disabled by default. Physical
+suspend/resume and save round trips were not part of this release's device trial.
 
 ## 0.23.0 — 2026-11-02
 

@@ -33,14 +33,14 @@ export function useGameLaunch(options: {
   onPendingPush: (preview: SavePushPreview) => void
 }): {
   busy: boolean
-  /** The ways this game can be run, for deciding whether "Run with" is worth showing. */
+  /** The ways this game can be run, for the arrow beside Play. */
   variants: LaunchChoice['options']
   /** The choice being put to the user, or null while nothing is being asked. */
   choosing: LaunchChoice | null
   setChoosing: (choice: LaunchChoice | null) => void
   startPlay: () => Promise<void>
   play: (variant?: string) => Promise<void>
-  openChooser: () => Promise<void>
+  readLocalChoice: () => Promise<LaunchChoice | null>
   /** The setup steps still outstanding for this emulator, once per emulator. */
   setupNotes: string[] | null
   dismissSetup: () => Promise<void>
@@ -83,6 +83,9 @@ export function useGameLaunch(options: {
         setVariants([])
         setSetup(null)
       })
+    return () => {
+      run.current += 1
+    }
   }, [romId, installedFor])
 
   const noticeKey = setup ? `setup:${setup.emulatorId}` : null
@@ -157,12 +160,18 @@ export function useGameLaunch(options: {
     }
   }
 
-  /** Re-open the picker for a platform that has already been answered. */
-  const openChooser = async (): Promise<void> => {
+  /** Recheck the available runners and remembered choice when opening the menu. */
+  const readLocalChoice = async (): Promise<LaunchChoice | null> => {
+    const mine = run.current
+    setBusy(true)
     try {
-      setChoosing(await window.rommix.game.variants(romId))
+      const choice = await window.rommix.game.variants(romId)
+      return run.current === mine ? choice : null
     } catch {
       // Reported centrally.
+      return null
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -173,7 +182,7 @@ export function useGameLaunch(options: {
     setChoosing,
     startPlay,
     play,
-    openChooser,
+    readLocalChoice,
     setupNotes: setup && !dismissed && setup.notes.length > 0 ? setup.notes : null,
     dismissSetup
   }

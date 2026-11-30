@@ -146,6 +146,9 @@ export const example: EmulatorDescriptor = {
    * standalone emulator that just needs a folder to read is false.
    */
   ownsLibrary: false,
+  // Declare strict ES-DE discovery only after verifying this integration's layout.
+  // Normal launcher defaults and user overrides must never authorize metadata writes.
+  esde: undefined,
   /**
    * Fixed path templates. Set these *or* `layout`, never both — the registry
    * test enforces it.
@@ -367,6 +370,9 @@ export const example: EmulatorDescriptor = {
    * program in it, so whatever the descriptor names must land *after* it.
    * `ctx.installRef` is what the probe resolved: an app id, a program path, or
    * a launcher directory.
+   * `ctx.home` is the real user home. `ctx.env` provides read-only access to
+   * configuration there; `ctx.paths` holds the discovered integration folders.
+   * Build any required per-launch arguments here without rewriting settings.
    */
   launch: ({ exec, system, romPath }) => {
     if (system === 'nes') return [...exec, '--nes', romPath]

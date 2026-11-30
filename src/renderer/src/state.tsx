@@ -42,7 +42,7 @@ export type {
 export interface Toast {
   id: number
   message: string
-  tone: 'ok' | 'error' | 'warn'
+  tone: 'ok' | 'error' | 'warn' | 'info'
   /**
    * What the notification is about, when it is about a game. Every toast
    * concerning one shows the same shape — cover, title, then what happened —
@@ -266,7 +266,8 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
   const route = history[history.length - 1]
 
   /**
-   * `auto` asks the browser, which under Electron is the desktop's own locale.
+   * `auto` asks the browser for the application's locale. A Steam session can
+   * provide a different language from the desktop's own settings.
    * Recomputed from the setting alone, so changing the language in Settings
    * redraws every screen in it without a restart.
    */
@@ -653,12 +654,12 @@ export function AppProvider({ children }: { children: ReactNode }): JSX.Element 
       const count = entries.length
       if (count === 1) {
         const entry = entries[0]
-        notify(i18n.t('toast.adoptedOne'), 'ok', {
+        notify(i18n.t('toast.adoptedOne'), 'info', {
           title: entry.name || fileNameOf(entry.path),
           coverPath: entry.coverPath
         })
       } else {
-        notify(i18n.t('toast.adoptedMany', { count }))
+        notify(i18n.t('toast.adoptedMany', { count }), 'info')
       }
     })
   }, [notify, i18n])

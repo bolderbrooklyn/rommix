@@ -36,6 +36,7 @@ import type {
   AuthMode
 } from './types/index.ts'
 import type { GameFile } from './gamefiles.ts'
+import type { NativeGamepads } from './native-gamepad.ts'
 
 /** Payload for `server:connect`. */
 export interface ConnectPayload {
@@ -159,6 +160,11 @@ export interface SaveProgress {
  * Every method crosses the context bridge and is therefore asynchronous.
  */
 export interface RomMixBridge {
+  /** Optional Linux input provider; absent from the web preview. */
+  nativeGamepads?: {
+    current(): Promise<NativeGamepads>
+    onState(listener: (state: NativeGamepads) => void): () => void
+  }
   server: {
     status(): Promise<ConnectionStatus>
     connect(payload: ConnectPayload): Promise<ConnectionStatus>
@@ -178,6 +184,8 @@ export interface RomMixBridge {
   library: {
     platforms(): Promise<RommPlatform[]>
     collections(): Promise<RommCollection[]>
+    /** Create a private, ordinary collection owned by the signed-in RomM user. */
+    createCollection(name: string): Promise<RommCollection>
     /** The shelves RomM derives from metadata. Empty where the server has none. */
     virtualCollections(): Promise<RommVirtualCollection[]>
     /**
@@ -185,7 +193,10 @@ export interface RomMixBridge {
      * by platform id. A platform the server did not count is absent.
      */
     platformCounts(platformIds: number[], search: string): Promise<Record<number, number>>
+    filterCatalog(query: RomQuery): Promise<import('./library-filters.ts').FilterCatalog>
     roms(query: RomQuery): Promise<RommRomPage>
+    randomRom(): Promise<RommRom | null>
+    anniversaries(day: string, offset?: number): Promise<RommRomPage | null>
     rom(id: number): Promise<RommRom>
     /**
      * Seconds this game has been played, added up over every session RomM
@@ -373,6 +384,13 @@ export interface RomMixBridge {
     onStatus(listener: (status: UpdateStatus) => void): () => void
   }
   system: {
+    esdeStatus(): Promise<{
+      state: string
+      reason?: string
+      roms?: string
+      data?: string
+      pending?: number
+    }>
     settings(): Promise<Settings>
     updateSettings(patch: Partial<Settings>): Promise<Settings>
     /**

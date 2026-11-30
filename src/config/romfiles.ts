@@ -18,6 +18,7 @@ export const SIDECAR_EXTENSIONS: readonly string[] = [
   '.xml',
   '.dat',
   '.md5',
+  '.sha1',
   '.sfv',
   '.sbi',
   '.sub',
@@ -25,6 +26,7 @@ export const SIDECAR_EXTENSIONS: readonly string[] = [
   '.jpg',
   '.jpeg',
   '.png',
+  '.webp',
   // The scanned manual RomM ships beside a multi-file game, which can be
   // larger than the ROM it documents.
   '.pdf'
@@ -99,6 +101,16 @@ export const ROMSET_SYSTEMS: readonly string[] = [
   'atomiswave'
 ]
 
+/** Program archives, as distinct from the disk images and playlists beside them. */
+export const ROMSET_ARCHIVE_EXTENSIONS: readonly string[] = ['.zip', '.7z']
+export const ROMSET_DEPENDENCY_EXTENSIONS: readonly string[] = [
+  '.chd',
+  '.m3u',
+  '.m3u8',
+  '.cue',
+  '.gdi'
+]
+
 /**
  * Disc descriptors, in the order they should be preferred.
  *
@@ -108,6 +120,14 @@ export const ROMSET_SYSTEMS: readonly string[] = [
  * outranks the descriptor.
  */
 export const DESCRIPTOR_EXTENSIONS: readonly string[] = ['.m3u', '.cue', '.gdi']
+
+/** Disc formats understood by playlist generation, before runner capability checks. */
+export const DISC_EXTENSIONS: readonly string[] = ['.cue', '.gdi', '.chd', '.iso', '.cdi']
+/** Disc entries supported by ES-DE's matching directory/file convention. */
+export const DISC_DIRECTORY_EXTENSIONS: readonly string[] = ['.m3u', ...DISC_EXTENSIONS]
+export const DISC_SIDECAR_EXTENSIONS: readonly string[] = SIDECAR_EXTENSIONS.filter(
+  (extension) => extension !== '.ccd'
+)
 
 /**
  * Systems whose emulators are handed the disc image, never a descriptor.

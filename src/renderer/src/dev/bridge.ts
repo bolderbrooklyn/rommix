@@ -561,11 +561,13 @@ const SETTINGS: Settings = {
   // The demo starts past the first-run wizard: it exists to show the app, and
   // a preview that opens on "how big would you like the text" shows the setup.
   setupComplete: true,
+  enrichEsde: false,
   syncSavesDown: true,
   syncSavesUp: true,
   syncSaves: true,
   syncStates: true,
   navigationSounds: true,
+  coverProportions: true,
   acceptSelfSigned: false,
   confirmUninstall: true,
   confirmSavePush: true,
@@ -766,6 +768,15 @@ const bridge: RomMixBridge = {
   library: {
     platforms: () => later(PLATFORMS),
     collections: () => later(collectionList()),
+    createCollection: (name: string) => {
+      const trimmed = name.trim()
+      if (!trimmed) return Promise.reject(new Error('Collection name is required'))
+      if (COLLECTIONS.some((entry) => entry.name === trimmed))
+        return Promise.reject(new Error('Collection already exists'))
+      const id = Math.max(...COLLECTIONS.map((entry) => entry.id)) + 1
+      COLLECTIONS.push({ id, name: trimmed, description: '', roms: new Set() })
+      return later(collectionList().find((entry) => entry.id === id)!)
+    },
     virtualCollections: () => later(virtualList()),
     platformCounts: (platformIds: number[], search: string) => {
       const term = search.toLowerCase()
@@ -781,9 +792,68 @@ const bridge: RomMixBridge = {
       }
       return later(counts)
     },
+    randomRom: () => later(ROMS[Math.floor(Math.random() * ROMS.length)] ?? null),
+    anniversaries: (day: string, offset = 0) => {
+      const [year, month, date] = day.split('-').map(Number)
+      const items = ROMS.slice(0, 3).map((r, i) => ({
+        ...r,
+        metadatum: { ...r.metadatum, first_release_date: Date.UTC(year - 20 - i, month - 1, date) }
+      }))
+      return later({
+        items: items.slice(offset, offset + 24),
+        total: items.length,
+        limit: 24,
+        offset
+      })
+    },
+    filterCatalog: () =>
+      later({
+        supported: [
+          'genres',
+          'genres_logic',
+          'languages',
+          'languages_logic',
+          'favorite',
+          'last_played',
+          'statuses',
+          'statuses_logic',
+          'hltb_main_story_min',
+          'hltb_main_story_max'
+        ],
+        values: {
+          genres: [...new Set(ROMS.flatMap((r) => r.metadatum?.genres ?? []))],
+          languages: ['en', 'fr'],
+          statuses: [
+            'now_playing',
+            'backlogged',
+            'incomplete',
+            'finished',
+            'completed_100',
+            'retired',
+            'never_playing'
+          ]
+        }
+      }),
     roms: (query: RomQuery) => {
       const term = query.search_term?.toLowerCase() ?? ''
       const matched = ROMS.filter((rom) => {
+        const genres = query.filters?.facets?.genres
+        if (genres?.values.length) {
+          const hits = genres.values.map((v) => rom.metadatum?.genres.includes(v) ?? false)
+          if (
+            !(genres.logic === 'all'
+              ? hits.every(Boolean)
+              : genres.logic === 'none'
+                ? !hits.some(Boolean)
+                : hits.some(Boolean))
+          )
+            return false
+        }
+        if (
+          query.filters?.flags?.favorite !== undefined &&
+          favourites.has(rom.id) !== query.filters.flags.favorite
+        )
+          return false
         if (term && !(rom.name ?? '').toLowerCase().includes(term)) return false
         if (query.platform_ids?.length && !query.platform_ids.includes(rom.platform_id))
           return false
@@ -1010,6 +1080,8 @@ const bridge: RomMixBridge = {
     onStatus: noSubscription
   },
   system: {
+    esdeStatus: () =>
+      later({ state: 'blocked', reason: 'EmuDeck is not available in the browser preview' }),
     settings: () => later(SETTINGS),
     updateSettings: (patch) => {
       Object.assign(SETTINGS, patch)

@@ -46,6 +46,7 @@ export const rpcs3: EmulatorDescriptor = {
   systems: ['ps3'],
   variants: undefined,
   ownsLibrary: false,
+  esde: undefined,
   dirs: {
     // RPCS3 has no ROM folder of its own: its game list is the directories the
     // user adds to it. RomMix's own folder is the honest answer.

@@ -1,3 +1,4 @@
+import { FACETS, filterParams, validDuration, type FilterCatalog } from '@shared/library-filters.ts'
 import { app } from 'electron'
 import { Blob } from 'node:buffer'
 import { readFile, rename, rm } from 'node:fs/promises'
@@ -30,6 +31,7 @@ import type {
   RommUser,
   RomQuery
 } from '@shared/types'
+import { anniversaryDay, isAnniversary } from '../../shared/anniversary.ts'
 import { log } from '../log.ts'
 import { t } from '../i18n.ts'
 import type { Store } from '../store.ts'
@@ -730,6 +732,19 @@ export class RommClient {
     }
   }
 
+  /** Creating a named shelf does not publish it or make it the favourites. */
+  async createCollection(name: string): Promise<RommCollection> {
+    if (typeof name !== 'string' || !name.trim()) throw new Error(t('collections.nameRequired'))
+    const form = new FormData()
+    form.append('name', name.trim())
+    const res = await this.request('/api/collections?is_public=false&is_favorite=false', {
+      method: 'POST',
+      body: form as unknown as RequestInit['body']
+    })
+    if (!res.ok) throw await this.toError(res)
+    return (await res.json()) as RommCollection
+  }
+
   /**
    * Put one game in a collection, or take it out.
    *
@@ -771,7 +786,98 @@ export class RommClient {
     return (await res.json()) as RommCollection
   }
 
-  roms(query: RomQuery = {}): Promise<RommRomPage> {
+  /** Full-server random selection, with auth kept in the main process. */
+  randomRom(): Promise<RommRom | null> {
+    return this.json('/api/roms/random')
+  }
+
+  async anniversaries(day: string, offset = 0): Promise<RommRomPage | null> {
+    const date = anniversaryDay(day)
+    if (!date) return { items: [], total: 0, limit: 24, offset: 0 }
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100000)
+      throw new Error(t('error.anniversaryOffset'))
+    // Older servers ignore unknown query parameters. Check capability before
+    // asking so an ordinary library page can never masquerade as anniversaries.
+    const supported = await this.romQueryParameters()
+    if (!['released_days', 'released_before_year'].every((name) => supported.includes(name)))
+      return null
+    const params = new URLSearchParams({
+      released_days: date.month + '-' + date.date,
+      released_before_year: String(date.year),
+      order_by: 'first_release_date',
+      order_dir: 'asc',
+      limit: '24',
+      offset: String(offset),
+      with_files: 'true'
+    })
+    const page = await this.json<RommRomPage>('/api/roms?' + params)
+    if (page.items.some((rom) => !isAnniversary(rom.metadatum?.first_release_date, day)))
+      throw new Error(t('error.anniversaryResults'))
+    return page
+  }
+
+  private romQueryCapability: { base: string; expires: number; value: Promise<string[]> } | null =
+    null
+  private romQueryParameters(): Promise<string[]> {
+    const base = this.baseUrl
+    if (
+      !this.romQueryCapability ||
+      this.romQueryCapability.base !== base ||
+      this.romQueryCapability.expires < Date.now()
+    ) {
+      const value = this.json<{
+        paths?: Record<string, { get?: { parameters?: { name?: string; in?: string }[] } }>
+      }>('/openapi.json').then((schema) =>
+        (schema.paths?.['/api/roms']?.get?.parameters ?? [])
+          .filter((p) => p.in === 'query' && typeof p.name === 'string')
+          .map((p) => p.name!)
+      )
+      this.romQueryCapability = { base, expires: Date.now() + 300000, value }
+      void value.catch(() => {
+        if (this.romQueryCapability?.value === value) this.romQueryCapability = null
+      })
+    }
+    return this.romQueryCapability.value
+  }
+
+  /** One row only; facet values describe the whole visible scope, not that row.
+   * /roms/filters is unscoped on RomM 5.4.1. Use the visibility-aware listing. */
+  async filterCatalog(query: RomQuery = {}): Promise<FilterCatalog> {
+    const supported = await this.romQueryParameters()
+    if (!supported.includes('with_filter_values')) return { supported: [], values: {} }
+    const params = new URLSearchParams({ limit: '1', offset: '0', with_filter_values: 'true' })
+    for (const key of ['with_files', 'with_char_index', 'with_rom_id_index', 'with_total']) {
+      if (supported.includes(key)) params.set(key, 'false')
+    }
+    for (const id of query.platform_ids ?? []) params.append('platform_ids', String(id))
+    if (query.collection_id != null) params.set('collection_id', String(query.collection_id))
+    if (query.virtual_collection_id != null)
+      params.set('virtual_collection_id', query.virtual_collection_id)
+    const page = await this.json<{ filter_values?: Record<string, unknown> }>('/api/roms?' + params)
+    if (!page.filter_values) throw new Error(t('filters.unavailable'))
+    const values: FilterCatalog['values'] = {}
+    for (const key of FACETS) {
+      const items = page.filter_values[key]
+      if (Array.isArray(items))
+        values[key] = [
+          ...new Set(items.filter((v): v is string => typeof v === 'string' && !!v.trim()))
+        ].sort((a, b) => a.localeCompare(b))
+    }
+    // RomM's explicit status values and two independent user flags.
+
+    values.statuses = [
+      'now_playing',
+      'backlogged',
+      'incomplete',
+      'finished',
+      'completed_100',
+      'retired',
+      'never_playing'
+    ]
+    return { supported, values }
+  }
+
+  async roms(query: RomQuery = {}): Promise<RommRomPage> {
     const params = new URLSearchParams()
     if (query.search_term) params.set('search_term', query.search_term)
     for (const id of query.platform_ids ?? []) params.append('platform_ids', String(id))
@@ -792,6 +898,18 @@ export class RommClient {
     // disk — so every such game looks un-downloaded however many times the
     // library is reconciled.
     params.set('with_files', 'true')
+    if (!validDuration(query.filters?.duration)) throw new Error(t('filters.invalidDuration'))
+    const filters = filterParams(query.filters)
+    if (filters.size) {
+      const supported = await this.romQueryParameters()
+      if ([...filters.keys()].some((key) => !supported.includes(key)))
+        throw new Error(t('filters.unsupported'))
+      for (const [key, value] of filters) params.append(key, value)
+      // The library pages its own results. No full-library ID index is needed.
+      for (const key of ['with_filter_values', 'with_rom_id_index', 'with_char_index']) {
+        if (supported.includes(key)) params.set(key, 'false')
+      }
+    }
     return this.json<RommRomPage>(`/api/roms?${params.toString()}`)
   }
 
@@ -842,10 +960,10 @@ export class RommClient {
   }
 
   /** Streamed asset fetch used by the custom image protocol. */
-  async asset(path: string): Promise<Response> {
+  async asset(path: string, init: RequestInit = {}): Promise<Response> {
     const clean = path.startsWith('/') ? path : `/${path}`
     // The caller reads the body; see `REQUEST_TIMEOUT_MS`.
-    return this.request(clean, {}, { timeoutMs: null })
+    return this.request(clean, init, { timeoutMs: null })
   }
 
   // -- ROM content ----------------------------------------------------------

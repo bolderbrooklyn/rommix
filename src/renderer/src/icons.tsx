@@ -1,6 +1,18 @@
 import type { JSX } from 'react'
 import {
+  CircleDashed,
+  Timer,
+  FlagTriangleRight,
+  FlagOff,
+  Volume2,
+  VolumeX,
+  Funnel,
   ArrowDown,
+  ArrowDownWideNarrow,
+  ArrowUpWideNarrow,
+  List,
+  Dice5,
+  CalendarDays,
   ArrowLeft,
   ArrowUp,
   Ban,
@@ -42,6 +54,7 @@ import {
   Lock,
   LogOut,
   Maximize,
+  Menu,
   MonitorCog,
   Moon,
   Package,
@@ -84,6 +97,14 @@ import {
  * flatpak, on a television.
  */
 export const ICONS = {
+  addCollection: Bookmark,
+  gameStatus: CircleDashed,
+  statusPlaying: Timer,
+  statusFinished: FlagTriangleRight,
+  statusRetired: FlagOff,
+  sound: Volume2,
+  mute: VolumeX,
+  menu: Menu,
   play: Play,
   download: Download,
   cancel: Ban,
@@ -97,6 +118,12 @@ export const ICONS = {
   restart: RotateCcw,
   install: Download,
   sort: ListOrdered,
+  grid: LayoutGrid,
+  list: List,
+  ascending: ArrowDownWideNarrow,
+  descending: ArrowUpWideNarrow,
+  random: Dice5,
+  anniversary: CalendarDays,
   group: Layers,
   expand: ChevronRight,
   collapse: ChevronDown,
@@ -111,6 +138,7 @@ export const ICONS = {
   emulator: Gamepad2,
   folder: FolderOpen,
   search: Search,
+  filter: Funnel,
   confirm: Check,
   warn: CircleAlert,
   disconnect: LogOut,
@@ -196,6 +224,22 @@ export const ICONS = {
 } as const
 
 export type IconName = keyof typeof ICONS
+
+/** A controller direction, with the right arm filled to show which way to press. */
+export function DpadRight({ label }: { label: string }): JSX.Element {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" role="img" aria-label={label} focusable="false">
+      <path d="M15 9h6v6h-6Z" fill="currentColor" />
+      <path
+        d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
 
 /**
  * An icon at button size.

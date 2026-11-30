@@ -25,6 +25,8 @@ permissions:
 
 jobs:
   build:
+    # Fork pushes build after the owner enables release publication.
+    if: github.repository == 'leclercb/rommix' || github.event_name != 'push' || vars.ROMMIX_PUBLISH_RELEASES == 'true'
     # One leg per architecture, each on a runner of that architecture:
     # electron-builder packages the Electron binary for the machine it is told
     # to target, and cross-packaging an AppImage means fetching a foreign
@@ -88,6 +90,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - run: python3 -m unittest discover -s src/main/input -p 'test_*.py'
+      - run: python3 -m unittest discover -s src/main/esde -p 'test_*.py'
 
       # `npm run appimage` is these two together; they are split so that a
       # failing bundle and a failing package are separate red steps. The
@@ -175,7 +179,7 @@ jobs:
     # of which publish the tip of the branch, which is what the channel is. Not
     # a pull request, which builds the same images from something nobody has
     # merged, and not a tag, which the release job below answers for.
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.repository == 'leclercb/rommix' || vars.ROMMIX_PUBLISH_CANARY == 'true')
     runs-on: ubuntu-24.04
 
     permissions:
@@ -201,7 +205,7 @@ jobs:
             dist/*.AppImage
             dist/rommix-steam.sh
           tag_name: canary
-          name: RomMix canary
+          name: RomMix-Remix canary
           # Shown and not read: the commit a copy on this channel compares
           # itself against comes from the tag. This is what the release page
           # says to whoever is looking at it, which is what the channel is
@@ -235,7 +239,7 @@ jobs:
 
   release:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && (github.repository == 'leclercb/rommix' || vars.ROMMIX_PUBLISH_RELEASES == 'true')
     runs-on: ubuntu-24.04
 
     permissions:
@@ -263,7 +267,11 @@ jobs:
       # build job has already refused the tag if that section is missing, so
       # this cannot publish a release with nothing to read.
       - name: Write the release notes
-        run: node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > release-notes.md
+        id: notes
+        run: |
+          node scripts/release-notes.mjs "${GITHUB_REF_NAME#v}" > release-notes.md
+          # Remix is a fork revision, not a release-candidate channel.
+          node -e 'const stable = /^v\d+\.\d+\.\d+(?:-remix\.\d+)?$/.test(process.env.GITHUB_REF_NAME); console.log(`prerelease=${!stable}`)' >> "$GITHUB_OUTPUT"
 
       # The notes are RomMix's own — see `scripts/release-notes.mjs` for why
       # they are not GitHub's generated ones. A tag like v0.2.0-rc1 is a
@@ -276,7 +284,8 @@ jobs:
           files: |
             dist/*.AppImage
             dist/rommix-steam.sh
-          name: RomMix ${{ github.ref_name }}
+          name: RomMix-Remix ${{ github.ref_name }}
           body_path: release-notes.md
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ steps.notes.outputs.prerelease == 'true' }}
+          make_latest: ${{ steps.notes.outputs.prerelease == 'true' && 'false' || 'true' }}
           fail_on_unmatched_files: true

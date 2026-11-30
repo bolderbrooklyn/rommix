@@ -1,13 +1,7 @@
-import { useEffect, useRef, type JSX, type ReactNode, type Ref } from 'react'
-import {
-  LANGUAGE_NAMES,
-  LOCALES,
-  type I18n,
-  type LanguageChoice as LanguageSetting
-} from '@shared/i18n'
-import { Flag } from './art'
+import { useEffect, useId, useRef, type JSX, type ReactNode, type Ref } from 'react'
+import type { I18n } from '@shared/i18n'
 import type { RomStorage } from '@shared/types'
-import { useAction, useFocusable } from '../input/focus'
+import { useAction, useFocusable, useFocusContext, useKeyLabel } from '../input/focus'
 import { Icon, type IconName } from '../icons'
 import { useI18n } from '../state'
 
@@ -22,7 +16,9 @@ export function FocusButton({
   icon,
   on,
   action,
-  actionLabel
+  actionLabel,
+  focusId,
+  popup
 }: {
   children?: ReactNode
   onSelect: () => void
@@ -60,8 +56,13 @@ export function FocusButton({
    * drives, which is most of them.
    */
   action?: string
+  /** A stable target for an explicit focus handoff after an action completes. */
+  focusId?: string
+  /** An action panel opened by this button. */
+  popup?: { id: string; open: boolean }
 }): JSX.Element {
   const { ref, props } = useFocusable({
+    id: focusId,
     onSelect: disabled ? undefined : onSelect,
     enabled: !disabled,
     autoFocus,
@@ -80,6 +81,9 @@ export function FocusButton({
       data-disabled={disabled}
       data-on={on}
       aria-label={actionLabel}
+      aria-haspopup={popup ? 'dialog' : undefined}
+      aria-expanded={popup?.open}
+      aria-controls={popup?.open ? popup.id : undefined}
       title={children === undefined ? actionLabel : undefined}
       {...props}
     >
@@ -204,9 +208,11 @@ export function TextField({
 export function SegmentedControl<T extends string>({
   options,
   value,
-  onChange
+  onChange,
+  iconsOnly = false
 }: {
   options: SegmentedOptions<T>
+  iconsOnly?: boolean
   value: T
   onChange: (value: T) => void
 }): JSX.Element {
@@ -218,6 +224,7 @@ export function SegmentedControl<T extends string>({
           id={option.value}
           label={option.label}
           mark={option.mark}
+          iconsOnly={iconsOnly}
           active={option.value === value}
           onSelect={() => onChange(option.value)}
         />
@@ -244,26 +251,30 @@ function SegmentedOption({
   id,
   label,
   mark,
+  iconsOnly,
   active,
   onSelect
 }: {
   id: string
   label: string
   mark?: ReactNode
+  iconsOnly: boolean
   active: boolean
   onSelect: () => void
 }): JSX.Element {
-  const { ref, props } = useFocusable({ onSelect })
+  const { ref, props } = useFocusable({ onSelect, actionLabel: label })
   return (
     <button
       ref={ref as Ref<HTMLButtonElement>}
       className="segmented__option"
+      aria-label={label}
+      title={label}
       data-option={id}
       data-active={active}
       {...props}
     >
       {mark}
-      {label}
+      <span className={iconsOnly && mark ? 'visually-hidden' : undefined}>{label}</span>
     </button>
   )
 }
@@ -277,11 +288,16 @@ function SegmentedOption({
  * puts this, and the hint bar says so.
  */
 export function Tabs<T extends string>({
+  bumperHints = false,
+  navigation = 'shoulders',
   tabs,
   active,
   onChange,
   autoFocus = false
 }: {
+  bumperHints?: boolean
+  /** Utility shoulders switch sections; triggers switch their internal tabs. */
+  navigation?: 'shoulders' | 'triggers'
   /** `badge` is a count, as the Saves tab has, or a short word — a version. */
   tabs: { id: T; label: string; icon?: IconName; badge?: number | string }[]
   active: T
@@ -296,21 +312,32 @@ export function Tabs<T extends string>({
    */
   autoFocus?: boolean
 }): JSX.Element {
+  const { setFocus } = useFocusContext()
+  const focusPrefix = useId()
+  const keyLabel = useKeyLabel()
   const step = (delta: number): void => {
     const index = tabs.findIndex((tab) => tab.id === active)
     if (index < 0) return
-    onChange(tabs[(index + delta + tabs.length) % tabs.length].id)
+    const next = tabs[(index + delta + tabs.length) % tabs.length].id
+    onChange(next)
+    if (navigation === 'triggers') setFocus(`${focusPrefix}-${next}`)
   }
 
-  useAction('tabLeft', () => step(-1))
-  useAction('tabRight', () => step(1))
+  useAction(navigation === 'triggers' ? 'letterPrevious' : 'tabLeft', () => step(-1))
+  useAction(navigation === 'triggers' ? 'letterNext' : 'tabRight', () => step(1))
 
   return (
-    <div className="tabs">
+    <div className={`tabs${navigation === 'triggers' ? ' tabs--utility' : ''}`}>
+      {bumperHints ? (
+        <span className="tabs__bumper hint__key" aria-hidden="true">
+          {keyLabel(navigation === 'triggers' ? 'LT' : 'LB')}
+        </span>
+      ) : null}
       {tabs.map((tab) => (
         <TabButton
           key={tab.id}
           id={tab.id}
+          focusId={`${focusPrefix}-${tab.id}`}
           label={tab.label}
           icon={tab.icon}
           badge={tab.badge}
@@ -319,12 +346,18 @@ export function Tabs<T extends string>({
           onSelect={() => onChange(tab.id)}
         />
       ))}
+      {bumperHints ? (
+        <span className="tabs__bumper hint__key" aria-hidden="true">
+          {keyLabel(navigation === 'triggers' ? 'RT' : 'RB')}
+        </span>
+      ) : null}
     </div>
   )
 }
 
 function TabButton({
   id,
+  focusId,
   label,
   icon,
   badge,
@@ -333,6 +366,7 @@ function TabButton({
   onSelect
 }: {
   id: string
+  focusId: string
   label: string
   icon?: IconName
   badge?: number | string
@@ -340,7 +374,7 @@ function TabButton({
   autoFocus?: boolean
   onSelect: () => void
 }): JSX.Element {
-  const { ref, props } = useFocusable({ onSelect, autoFocus })
+  const { ref, props } = useFocusable({ id: focusId, onSelect, autoFocus })
   return (
     <button
       ref={ref as Ref<HTMLButtonElement>}
@@ -454,45 +488,6 @@ export function uiScaleOptions(t: I18n['t']): { value: UiScaleChoice; label: str
 export function uiScaleChoice(scale: number): UiScaleChoice {
   const match = UI_SCALE_VALUES.find((value) => value === String(scale))
   return match ?? 'auto'
-}
-
-/**
- * Which language RomMix speaks. Asked in Settings and again by the first-run
- * wizard, which is the only reason it is a component rather than two lines.
- *
- * Auto, then each language written in itself, behind a flag. Deliberately
- * untranslated: somebody hunting for their own language is, by definition,
- * reading a list in one they may not have, and "Deutsch" is recognisable from
- * across a room in a way that "German" translated into Spanish is not. Auto is
- * the globe rather than a fifth flag, because it is the one answer that is not
- * a country: it is whatever the desktop asks for.
- */
-export function LanguageChoice({
-  value,
-  onChange
-}: {
-  value: LanguageSetting
-  onChange: (value: LanguageSetting) => void
-}): JSX.Element {
-  const { t } = useI18n()
-  const options: SegmentedOptions<LanguageSetting> = [
-    { value: 'auto', label: t('value.auto'), mark: <Icon name="languages" size={16} /> },
-    ...LOCALES.map((code) => ({
-      value: code,
-      label: LANGUAGE_NAMES[code],
-      mark: <Flag locale={code} />
-    }))
-  ]
-
-  return (
-    <Choice<LanguageSetting>
-      label={t('settings.language')}
-      hint={t('settings.languageHint')}
-      value={value}
-      options={options}
-      onChange={onChange}
-    />
-  )
 }
 
 /**

@@ -1,4 +1,7 @@
 import { emuDeckSavePaths } from './saves.ts'
+import { mameArguments } from './mame.ts'
+import { coreM3u, DUCKSTATION_M3U } from '../playlists.ts'
+import { DISC_DIRECTORY_EXTENSIONS, ROMSET_ARCHIVE_EXTENSIONS } from '../../romfiles.ts'
 import type { DirSpec, EmulatorDescriptor, LaunchVariant, LayoutSource } from '../types.ts'
 
 /**
@@ -60,11 +63,14 @@ function launcher(
 
 /** `retroarch.sh -L <core>_libretro.so <rom>`, EmuDeck's most common shape. */
 function core(id: string, label: string, name: string): EmuDeckLauncher {
-  return launcher(id, label, 'RetroArch', 'retroarch.sh', [
-    '-L',
-    `${name}_libretro.so`,
-    ROM_PLACEHOLDER
-  ])
+  return {
+    ...launcher(id, label, 'RetroArch', 'retroarch.sh', [
+      '-L',
+      `${name}_libretro.so`,
+      ROM_PLACEHOLDER
+    ]),
+    m3u: coreM3u(name)
+  }
 }
 
 /**
@@ -87,7 +93,10 @@ function standalone(
   script: string,
   args: readonly string[] = [ROM_PLACEHOLDER]
 ): EmuDeckLauncher {
-  return launcher(id, label, 'Standalone', script, args)
+  return {
+    ...launcher(id, label, 'Standalone', script, args),
+    m3u: script === 'duckstation.sh' ? DUCKSTATION_M3U : undefined
+  }
 }
 
 /**
@@ -272,9 +281,17 @@ export const EMUDECK_LAUNCHERS: Readonly<Record<string, readonly EmuDeckLauncher
   wonderswancolor: [core('mednafen_wswan', 'Beetle WonderSwan', 'mednafen_wswan')],
 
   // -- Arcade ---------------------------------------------------------------
-  arcade: [core('fbneo', 'FinalBurn Neo', 'fbneo')],
+  arcade: [
+    core('fbneo', 'FinalBurn Neo', 'fbneo'),
+    standalone('mame-standalone', 'MAME', 'mame.sh'),
+    core('mame', 'MAME', 'mame')
+  ],
   fbneo: [core('fbneo', 'FinalBurn Neo', 'fbneo')],
-  mame: [core('mame2003_plus', 'MAME 2003-Plus', 'mame2003_plus')],
+  mame: [
+    core('mame2003_plus', 'MAME 2003-Plus', 'mame2003_plus'),
+    standalone('mame-standalone', 'MAME', 'mame.sh'),
+    core('mame', 'MAME', 'mame')
+  ],
   model3: [standalone('supermodel', 'Supermodel', 'supermodel.sh')],
 
   // -- Engines and fantasy consoles -----------------------------------------
@@ -355,6 +372,14 @@ export const emudeck: EmulatorDescriptor = {
   // EmuDeck builds the Emulation folder during its own setup, and until that
   // has happened there is nowhere to install a ROM to.
   ownsLibrary: true,
+  esde: {
+    settings: ['emudeck/settings.sh', '.config/EmuDeck/settings.sh'],
+    romsKey: 'romsPath',
+    toolsKey: 'toolsPath',
+    launcherDirectory: 'launchers',
+    dataDirectory: 'ES-DE',
+    directoryExtensions: [...DISC_DIRECTORY_EXTENSIONS, ...ROMSET_ARCHIVE_EXTENSIONS]
+  },
   // Discovered from EmuDeck's settings rather than declared: every one of them
   // is a path the user chose, and an SD card is the usual reason.
   dirs: {},
@@ -418,7 +443,8 @@ export const emudeck: EmulatorDescriptor = {
   // RomMix is already the frontend the user is looking at, so handing them a
   // second one is not what "Run EmuDeck" means.
   open: ({ home }) => [`${home}/${EMUDECK_APP}`, '--no-sandbox'],
-  launch: ({ exec, installRef, system, romPath, variant }) => {
+  launch: (ctx) => {
+    const { exec, installRef, system, romPath, variant } = ctx
     const options = emuDeckLaunchers(system)
     if (options.length === 0) return null
     // An unknown variant is not silently downgraded to the default: it means a
@@ -426,6 +452,10 @@ export const emudeck: EmulatorDescriptor = {
     // emulator than the one asked for is how a save ends up in the wrong place.
     const chosen = variant ? options.find((option) => option.id === variant) : options[0]
     if (!chosen) return null
+    if (chosen.script === 'mame.sh') {
+      const args = mameArguments(ctx)
+      return args ? [...exec, `${installRef}/${chosen.script}`, ...args] : null
+    }
     return [
       ...exec,
       `${installRef}/${chosen.script}`,

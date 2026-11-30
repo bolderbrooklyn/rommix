@@ -3,13 +3,20 @@ import { existsSync } from 'node:fs'
 import { mkdir, rename, rm, rmdir, stat } from 'node:fs/promises'
 import { basename, dirname, join, relative } from 'node:path'
 import {
+  archiveIsTheRom,
   chooseLaunchFile,
   gameFolderOf,
   isLaunchable,
   localFileNames,
+  romFileName,
   type GameFile
 } from '@shared/gamefiles'
 import { emulatorById, emulatorsForSystem } from '@config/emulators'
+import { m3uFormats } from '@config/emulators/playlists'
+import { DISC_DIRECTORY_EXTENSIONS, ROMSET_ARCHIVE_EXTENSIONS } from '@config/romfiles'
+import { usableVariants } from './emulators.ts'
+import { prepareMultidisc } from './multidisc.ts'
+import { groupLaunchDirectory } from './launch-directory.ts'
 import { resolveSystem } from '@config/systems'
 import { hasMorePages, SHARED_LIBRARY } from '@shared/types'
 import type { EmulatorState, InstalledRom, LibrarySyncResult, RommRom } from '@shared/types'
@@ -189,7 +196,9 @@ export class Library extends EventEmitter {
     // making that demand, and a directory is the shape that keeps a disc set
     // together for whichever one arrives later.
     const flat = emulator ? emulatorById(emulator.id)?.flatLibrary === true : false
-    const asDirectory = rom.has_multiple_files && !flat
+    // A set can expose one top-level ZIP plus nested CHDs while its summary
+    // flag remains false. The actual file list must still keep its directories.
+    const asDirectory = (rom.has_multiple_files || rom.files.length > 1) && !flat
     const dir = join(library.root, system)
 
     // The name is the server's, and it is what decides where this lands. One
@@ -221,6 +230,7 @@ export class Library extends EventEmitter {
       emulatorId,
       path: installed.path,
       launchPath: installed.launchPath,
+      ...(installed.playlist ? { playlist: installed.playlist } : {}),
       name: rom.name ?? rom.fs_name,
       coverPath: rom.path_cover_small ?? rom.path_cover_large,
       files: installed.files ?? [basename(installed.path)],
@@ -326,7 +336,9 @@ export class Library extends EventEmitter {
         adopted.push(
           await this.entryFor(rom, target.system, target.emulatorId, {
             path,
-            launchPath: isDirectory ? ((await pickLaunchFile(path, target.system)) ?? path) : path,
+            launchPath: isDirectory
+              ? ((await pickLaunchFile(path, target.system, rom.fs_name_no_ext)) ?? path)
+              : path,
             sizeBytes: isDirectory
               ? await directorySize(path).catch(() => 0)
               : ((await stat(path).catch(() => null))?.size ?? 0),
@@ -372,7 +384,10 @@ export class Library extends EventEmitter {
               sizeBytes: (await stat(join(target.dir, name)).catch(() => null))?.size ?? 0
             }))
           )
-          const launch = join(target.dir, chooseLaunchFile(sized, target.system) ?? found[0])
+          const launch = join(
+            target.dir,
+            chooseLaunchFile(sized, target.system, rom.fs_name_no_ext) ?? found[0]
+          )
           adopted.push(
             await this.entryFor(rom, target.system, target.emulatorId, {
               path: launch,
@@ -420,6 +435,52 @@ export class Library extends EventEmitter {
       const dirInfo = await stat(asDirectory).catch(() => null)
       if (dirInfo?.isDirectory()) {
         await record(asDirectory, true)
+        continue
+      }
+
+      // Single-entry frontend packages retain matching directory/file names.
+      const extensions = archiveIsTheRom(target.system)
+        ? ROMSET_ARCHIVE_EXTENSIONS
+        : DISC_DIRECTORY_EXTENSIONS
+      const expectedNames = new Set(extensions.map((extension) => rom.fs_name_no_ext + extension))
+      const sourceFiles = rom.files
+        .map((file) => ({
+          name: romFileName(file, rom),
+          sizeBytes: file.file_size_bytes
+        }))
+        .filter((file): file is GameFile => file.name !== null)
+      const sourceLaunch = chooseLaunchFile(sourceFiles, target.system, rom.fs_name_no_ext)
+      // A supplied root descriptor may have a different name from its package.
+      // Its exact server file set must also match before adopting that directory.
+      if (
+        sourceLaunch &&
+        !sourceLaunch.includes('/') &&
+        extensions.some((extension) => sourceLaunch.toLowerCase().endsWith(extension))
+      )
+        expectedNames.add(sourceLaunch)
+      const launchDirectories: string[] = []
+      for (const expected of expectedNames) {
+        const name = present.byName.get(expected.toLowerCase())?.name ?? expected
+        const directory = await safeJoin(target.dir, name)
+        if (!directory || !(await stat(join(directory, name)).catch(() => null))?.isFile()) continue
+        if (
+          expected === sourceLaunch &&
+          !extensions.some((extension) => expected === rom.fs_name_no_ext + extension)
+        ) {
+          if (sourceFiles.length !== rom.files.length) continue
+          const matches = await Promise.all(
+            sourceFiles.map(async (file) => {
+              const path = await safeJoin(directory, file.name)
+              const info = path && (await stat(path).catch(() => null))
+              return info && info.isFile() && (file.sizeBytes <= 0 || info.size === file.sizeBytes)
+            })
+          )
+          if (!matches.every(Boolean)) continue
+        }
+        if (!launchDirectories.includes(directory)) launchDirectories.push(directory)
+      }
+      if (launchDirectories.length) {
+        if (launchDirectories.length === 1) await record(launchDirectories[0], true)
         continue
       }
 
@@ -539,7 +600,21 @@ export class Library extends EventEmitter {
    * playlist stopped winning has an `.m3u` written into it that Eden cannot
    * load. Choosing again from disk fixes those without a reinstall.
    */
-  async launchTarget(entry: InstalledRom): Promise<string> {
+  async launchTarget(entry: InstalledRom, variant?: string): Promise<string> {
+    if (archiveIsTheRom(entry.system) && entry.isDirectory) {
+      const selected = await pickLaunchFile(entry.path, entry.system)
+      if (!selected) throw new RommError(t('error.romsetLaunch'))
+      return selected
+    }
+    if (
+      entry.playlist &&
+      !entry.playlist.discs.every((disc) =>
+        this.playlistFormats(entry.system, variant).includes(
+          disc.slice(disc.lastIndexOf('.')).toLowerCase()
+        )
+      )
+    )
+      throw new RommError(t('error.playlistUnsupported'))
     if (existsSync(entry.launchPath) && isLaunchable(entry.launchPath, entry.system)) {
       return entry.launchPath
     }
@@ -557,7 +632,8 @@ export class Library extends EventEmitter {
         sizeBytes: (await stat(join(dir, name)).catch(() => null))?.size ?? 0
       }))
     )
-    const chosen = chooseLaunchFile(sized, entry.system)
+    const chosen = chooseLaunchFile(sized, entry.system, basename(entry.path))
+    if (!chosen && archiveIsTheRom(entry.system)) throw new RommError(t('error.romsetLaunch'))
     return chosen ? join(dir, chosen) : recorded
   }
 
@@ -577,6 +653,31 @@ export class Library extends EventEmitter {
     // Loose in the system folder: the entry's names are siblings of `path`,
     // not children of it.
     return this.sizesOf(gameFolderOf(entry), entry.files)
+  }
+
+  /** Capabilities of the recorded runner, or the common subset before a choice. */
+  playlistFormats(system: string, variant?: string): readonly string[] {
+    const emulator = this.getEmulator(system)
+    const descriptor = emulator && emulatorById(emulator.id)
+    if (!emulator || !descriptor) return []
+    const options = usableVariants(descriptor, system, emulator.install)
+    const selected = variant ?? this.store.settings.systemLaunchers[`${emulator.id}:${system}`]
+    return m3uFormats(options, selected)
+  }
+
+  async prepareDownload(installed: InstallResult, system: string): Promise<InstallResult> {
+    const emulator = this.getEmulator(system)
+    const esde = emulator && emulatorById(emulator.id)?.esde
+    const directoryAsFile = !this.shared && this.store.settings.enrichEsde && !!esde
+    if (directoryAsFile && archiveIsTheRom(system))
+      return groupLaunchDirectory(
+        installed,
+        ROMSET_ARCHIVE_EXTENSIONS.filter((extension) =>
+          esde.directoryExtensions.includes(extension)
+        )
+      )
+    const prepared = await prepareMultidisc(installed, this.playlistFormats(system))
+    return directoryAsFile ? groupLaunchDirectory(prepared, esde.directoryExtensions) : prepared
   }
 
   private async sizesOf(dir: string, files: string[]): Promise<GameFile[]> {
@@ -657,7 +758,7 @@ export class Library extends EventEmitter {
     const dir = gameFolderOf(entry)
     const sized = await this.sizesOf(dir, [...new Set([...localFileNames(entry), ...added])])
     const keeps = existsSync(entry.launchPath) && isLaunchable(entry.launchPath, entry.system)
-    const chosen = keeps ? null : chooseLaunchFile(sized, entry.system)
+    const chosen = keeps ? null : chooseLaunchFile(sized, entry.system, basename(entry.path))
     const launchPath = chosen ? join(dir, chosen) : entry.launchPath
     return {
       ...entry,

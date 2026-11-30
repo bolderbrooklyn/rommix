@@ -11,6 +11,7 @@ import { log } from './log.ts'
 import { builtForThisMachine } from './releases.ts'
 import type { Store } from './store.ts'
 import { t } from './i18n.ts'
+import { inputProbeEnabled } from './input/probe.ts'
 
 /**
  * RomMix updating itself.
@@ -36,7 +37,7 @@ import { t } from './i18n.ts'
  */
 
 /** RomMix's own releases. `/latest` is the newest non-draft, non-prerelease. */
-const RELEASE_API = 'https://api.github.com/repos/leclercb/rommix/releases/latest'
+const RELEASE_API = 'https://api.github.com/repos/divanikus/rommix-remix/releases/latest'
 
 /**
  * The same releases as a list, for an installation that takes candidates.
@@ -45,7 +46,7 @@ const RELEASE_API = 'https://api.github.com/repos/leclercb/rommix/releases/lates
  * it will not pick is a pre-release — so taking those means reading the list and
  * choosing here. A page is far more releases than any copy of RomMix is behind.
  */
-const RELEASE_LIST_API = 'https://api.github.com/repos/leclercb/rommix/releases?per_page=30'
+const RELEASE_LIST_API = 'https://api.github.com/repos/divanikus/rommix-remix/releases?per_page=30'
 
 /**
  * The rolling pre-release holding the tip of `main`, one commit at a time.
@@ -57,7 +58,7 @@ const RELEASE_LIST_API = 'https://api.github.com/repos/leclercb/rommix/releases?
  * `canaryWanted`.
  */
 const CANARY_TAG = 'canary'
-const CANARY_API = `https://api.github.com/repos/leclercb/rommix/releases/tags/${CANARY_TAG}`
+const CANARY_API = `https://api.github.com/repos/divanikus/rommix-remix/releases/tags/${CANARY_TAG}`
 
 /**
  * The commit the canary tag names, which is what the images on its release
@@ -89,11 +90,11 @@ const CANARY_API = `https://api.github.com/repos/leclercb/rommix/releases/tags/$
  * `vnd.github.sha` answers with the commit alone, rather than the commit with
  * its diff attached.
  */
-const CANARY_COMMIT_API = `https://api.github.com/repos/leclercb/rommix/commits/${CANARY_TAG}`
+const CANARY_COMMIT_API = `https://api.github.com/repos/divanikus/rommix-remix/commits/${CANARY_TAG}`
 const CANARY_COMMIT_ACCEPT = 'application/vnd.github.sha'
 
 /** Where to send someone whose copy cannot replace itself. */
-export const RELEASES_PAGE = 'https://github.com/leclercb/rommix/releases'
+export const RELEASES_PAGE = 'https://github.com/divanikus/rommix-remix/releases'
 
 declare const BUILD_COMMIT: string | undefined
 
@@ -400,7 +401,7 @@ function initialStatus(): UpdateStatus {
     receivedBytes: 0,
     totalBytes: 0,
     readyPath: null,
-    blockedReason: null,
+    blockedReason: inputProbeEnabled() ? t('update.devBuild') : null,
     // Decided once, at start: how RomMix was launched cannot change under it.
     restartBlocked: startedBySteam() ? t('update.steamBlocked') : null,
     error: null,
@@ -451,6 +452,7 @@ export class Updater {
    * theirs to have working.
    */
   async refreshSteamLauncher(): Promise<void> {
+    if (inputProbeEnabled()) return
     const running = process.env.APPIMAGE
     if (!running) return
     await writeSteamLauncher(dirname(running))
@@ -471,6 +473,7 @@ export class Updater {
     // change of the setting, and three visits to the segmented control must not
     // leave three checks queued.
     this.stop()
+    if (inputProbeEnabled()) return
     if (this.policy() === 'off') {
       log.info('update', 'automatic checks are off')
       return
@@ -532,6 +535,7 @@ export class Updater {
    * through a hundred megabytes to learn a version number it already had.
    */
   async check(): Promise<UpdateStatus> {
+    if (inputProbeEnabled()) return this.current
     if (this.busy) return this.current
     // An image already staged ends the subject until RomMix is restarted.
     // Without this every scheduled check would find the same release it has
@@ -705,7 +709,7 @@ export class Updater {
         Accept: accept,
         // GitHub refuses an anonymous request with no agent, and an honest one
         // is what makes RomMix's share of the rate limit attributable.
-        'User-Agent': `RomMix/${this.current.current}`
+        'User-Agent': `RomMix-Remix/${this.current.current}`
       }
     })
     if (!response.ok) {
@@ -745,6 +749,7 @@ export class Updater {
    * out of date because it never claimed a version in the first place.
    */
   async download(): Promise<UpdateStatus> {
+    if (inputProbeEnabled()) return this.current
     // A check is running, or another download is: either way this one has
     // nothing to add, and under `auto` the check in progress starts it anyway.
     if (this.busy) return this.current
@@ -839,6 +844,7 @@ export class Updater {
    * must not close the emulator first. See `RomMixApp.shutdown`.
    */
   async restart(beforeExit: () => Promise<void>): Promise<void> {
+    if (inputProbeEnabled()) throw new Error(t('update.devBuild'))
     if (this.current.state !== 'ready' || !this.current.readyPath) {
       throw new Error(t('update.nothingToRestartInto'))
     }

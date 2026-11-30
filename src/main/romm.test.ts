@@ -68,6 +68,101 @@ interface Sent {
 const real = globalThis.fetch
 const scratches: string[] = []
 
+describe('library filters', () => {
+  const capabilities = (names: string[]): object => ({
+    paths: { '/api/roms': { get: { parameters: names.map((name) => ({ name, in: 'query' })) } } }
+  })
+  test('gets scope-wide options without search, active filters, files or full ID index', async () => {
+    const { store } = fakeStore({ clientToken: 'fixture' })
+    const sent = serve((s) =>
+      s.url.endsWith('/openapi.json')
+        ? json(
+            capabilities([
+              'with_filter_values',
+              'with_files',
+              'with_total',
+              'with_char_index',
+              'with_rom_id_index',
+              'genres'
+            ])
+          )
+        : json({ filter_values: { genres: ['RPG', 'Action', 'RPG', 7, ''] } })
+    )
+    const result = await new RommClient(store).filterCatalog({
+      collection_id: 4,
+      platform_ids: [2],
+      search_term: 'he',
+      filters: { flags: { favorite: true } }
+    })
+    assert.deepEqual(result.values.genres, ['Action', 'RPG'])
+    const q = new URL(sent[1].url).searchParams
+    assert.equal(q.get('collection_id'), '4')
+    assert.equal(q.get('platform_ids'), '2')
+    assert.equal(q.get('limit'), '1')
+    for (const key of ['with_files', 'with_total', 'with_char_index', 'with_rom_id_index'])
+      assert.equal(q.get(key), 'false')
+    assert.equal(q.get('with_filter_values'), 'true')
+    assert.equal(q.has('search_term'), false)
+    assert.equal(q.has('favorite'), false)
+  })
+  test('sends repeated values, negative flag and exact scope on every page; capability is reused', async () => {
+    const { store } = fakeStore({ clientToken: 'fixture' })
+    const sent = serve((s) =>
+      s.url.endsWith('/openapi.json')
+        ? json(capabilities(['genres', 'genres_logic', 'favorite', 'with_rom_id_index']))
+        : json({ items: [], total: 0, limit: 60, offset: 0 })
+    )
+    const client = new RommClient(store)
+    for (const offset of [0, 60])
+      await client.roms({
+        virtual_collection_id: 'series/a',
+        filters: {
+          facets: { genres: { values: ['A, B', 'C'], logic: 'none' } },
+          flags: { favorite: false }
+        },
+        offset
+      })
+    assert.equal(sent.filter((s) => s.url.endsWith('/openapi.json')).length, 1)
+    for (const request of sent.filter((s) => !s.url.endsWith('/openapi.json'))) {
+      const q = new URL(request.url).searchParams
+      assert.deepEqual(q.getAll('genres'), ['A, B', 'C'])
+      assert.equal(q.get('genres_logic'), 'none')
+      assert.equal(q.get('favorite'), 'false')
+      assert.equal(q.get('virtual_collection_id'), 'series/a')
+      assert.equal(q.get('with_files'), 'true')
+      assert.equal(q.get('with_rom_id_index'), 'false')
+    }
+    assert.equal(new URL(sent.at(-1)!.url).searchParams.get('offset'), '60')
+  })
+  test('unsupported filters fail closed, and ordinary browsing needs no schema request', async () => {
+    const { store } = fakeStore({ clientToken: 'fixture' })
+    const sent = serve((s) =>
+      s.url.endsWith('/openapi.json') ? json(capabilities([])) : json({ items: [] })
+    )
+    const client = new RommClient(store)
+    assert.deepEqual(await client.filterCatalog(), { supported: [], values: {} })
+    await assert.rejects(client.roms({ filters: { flags: { favorite: false } } }), /support/)
+    assert.equal(sent.length, 1)
+    await client.roms({})
+    assert.equal(sent.length, 2)
+  })
+  test('schema failure is retryable, and options failure is not an empty list', async () => {
+    const { store } = fakeStore({ clientToken: 'fixture' })
+    let success = false
+    serve((s) =>
+      s.url.endsWith('/openapi.json')
+        ? success
+          ? json(capabilities(['with_filter_values']))
+          : json({}, 503)
+        : json({})
+    )
+    const client = new RommClient(store)
+    await assert.rejects(client.filterCatalog())
+    success = true
+    await assert.rejects(client.filterCatalog(), /filter options/)
+  })
+})
+
 afterEach(() => {
   globalThis.fetch = real
   for (const dir of scratches.splice(0)) rmSync(dir, { recursive: true, force: true })
@@ -540,6 +635,42 @@ describe('the library', () => {
     serve(() => json({ detail: 'type is required' }, 422))
 
     await assert.rejects(() => new RommClient(store).virtualCollections(), RommError)
+  })
+})
+
+describe('creating named collections', () => {
+  test('sends the trimmed name as multipart and keeps the shelf private and ordinary', async () => {
+    const { store } = fakeStore({ clientToken: 'fixture' })
+    const calls: { url: string; init: RequestInit }[] = []
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init })
+      return json({ id: 42, name: 'Weekend', rom_ids: [], rom_count: 0 })
+    }) as typeof fetch
+    const created = await new RommClient(store).createCollection('  Weekend  ')
+    assert.equal(created.id, 42)
+    assert.equal(calls.length, 1)
+    const { url, init } = calls[0]
+    assert.equal(new URL(url).pathname, '/api/collections')
+    assert.equal(new URL(url).searchParams.get('is_public'), 'false')
+    assert.equal(new URL(url).searchParams.get('is_favorite'), 'false')
+    assert.equal(init.method, 'POST')
+    assert(init.body instanceof FormData)
+    assert.deepEqual([...init.body.entries()], [['name', 'Weekend']])
+    assert.equal(new Headers(init.headers).has('Content-Type'), false)
+  })
+
+  test('rejects an empty name before sending a request', async () => {
+    const { store } = fakeStore()
+    const sent = serve(() => json({}))
+    await assert.rejects(new RommClient(store).createCollection('   '), /name is required/)
+    assert.equal(sent.length, 0)
+  })
+
+  test('reports server refusal without creating or adding anything else', async () => {
+    const { store } = fakeStore()
+    const sent = serve(() => json({ detail: 'Collection already exists' }, 400))
+    await assert.rejects(new RommClient(store).createCollection('Weekend'), /already exists/)
+    assert.equal(sent.length, 1)
   })
 })
 
@@ -2211,6 +2342,81 @@ describe('what may take as long as it takes', () => {
         assert.equal(one.signal, null, `${what} went out with a deadline on it`)
       }
     }
+  })
+})
+
+describe('Home discovery uses server data', () => {
+  test('concurrent anniversary and filter checks share one server capability request', async () => {
+    const requests = serve((sent) =>
+      sent.url.endsWith('/openapi.json')
+        ? json({
+            paths: {
+              '/api/roms': {
+                get: {
+                  parameters: ['released_days', 'released_before_year', 'with_filter_values'].map(
+                    (name) => ({ name, in: 'query' })
+                  )
+                }
+              }
+            }
+          })
+        : json({ items: [], total: 0, limit: 24, offset: 0, filter_values: {} })
+    )
+    const { store } = fakeStore()
+    const client = new RommClient(store)
+    await Promise.all([client.anniversaries('2026-11-07'), client.filterCatalog()])
+    assert.equal(requests.filter((r) => r.url.endsWith('/openapi.json')).length, 1)
+  })
+  test('random pick uses the authenticated server endpoint, not a first-page sample', async () => {
+    const requests = serve(() => Response.json({ id: 991 }))
+    const { store } = fakeStore({ clientToken: 'fixture' })
+    assert.equal((await new RommClient(store).randomRom())?.id, 991)
+    assert.equal(new URL(requests[0].url).pathname, '/api/roms/random')
+    assert.equal(requests[0].headers.get('Authorization'), 'Bearer fixture')
+  })
+  test('anniversary capability is required and unsupported servers never receive ignored filters', async () => {
+    const requests = serve(() =>
+      Response.json({ paths: { '/api/roms': { get: { parameters: [] } } } })
+    )
+    const { store } = fakeStore()
+    assert.equal(await new RommClient(store).anniversaries('2026-11-05'), null)
+    assert.equal(requests.length, 1)
+  })
+  test('anniversary paging sends date filters and refuses unrelated results', async () => {
+    let unrelated = false
+    const requests = serve((sent) =>
+      new URL(sent.url).pathname === '/openapi.json'
+        ? Response.json({
+            paths: {
+              '/api/roms': {
+                get: {
+                  parameters: [
+                    { name: 'released_days', in: 'query' },
+                    { name: 'released_before_year', in: 'query' }
+                  ]
+                }
+              }
+            }
+          })
+        : Response.json({
+            items: [
+              { id: 7, metadatum: { first_release_date: Date.UTC(2000, 10, unrelated ? 6 : 5) } }
+            ],
+            total: 25,
+            limit: 24,
+            offset: 24
+          })
+    )
+    const { store } = fakeStore()
+    const client = new RommClient(store)
+    assert.equal((await client.anniversaries('2026-11-05', 24))?.items[0].id, 7)
+    const query = new URL(requests[1].url).searchParams
+    assert.equal(query.get('released_days'), '11-5')
+    assert.equal(query.get('released_before_year'), '2026')
+    assert.equal(query.get('offset'), '24')
+    unrelated = true
+    await assert.rejects(client.anniversaries('2026-11-05'), /non-anniversary/)
+    assert.equal(requests.filter((r) => new URL(r.url).pathname === '/openapi.json').length, 1)
   })
 })
 
