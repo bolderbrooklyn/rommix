@@ -13,6 +13,10 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+// The image only ships for Linux. These cases lean on two things macOS lacks: a
+// `head` that accepts a zero line count, and `/proc`.
+const LINUX_ONLY = { skip: process.platform === 'darwin' && 'needs Linux userland' }
+
 /**
  * The shell script the image execs before the Electron binary.
  *
@@ -237,7 +241,7 @@ describe('what it refuses to let stop a launch', () => {
     )
   })
 
-  test('and a console nobody is reading any more', () => {
+  test('and a console nobody is reading any more', LINUX_ONLY, () => {
     // A reader that has gone delivers SIGPIPE, which ends a shell before any
     // status can be tested — so the write is made under an ignored one.
     const dir = scratch('rommix-pipe-')
@@ -262,7 +266,7 @@ describe('what it refuses to let stop a launch', () => {
     ])
   })
 
-  test('and a root it cannot write to, with nobody reading the console either', () => {
+  test('and a root it cannot write to, with nobody reading the console either', LINUX_ONLY, () => {
     // The two together, which is the pair that used to be fatal: the shell's
     // own complaint about the unwritable file went to a pipe whose reader had
     // gone, and SIGPIPE ended it before the exec.
@@ -300,7 +304,7 @@ describe('what it refuses to let stop a launch', () => {
     assert.match(run.stderr, /INFO {2}startup/)
   })
 
-  test('and it leaves the binary the signals it expects', () => {
+  test('and it leaves the binary the signals it expects', LINUX_ONLY, () => {
     // An ignored disposition survives `exec`, and Chromium is entitled to the
     // default one.
     const dir = scratch('rommix-signals-')

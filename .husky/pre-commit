@@ -8,6 +8,17 @@
 #
 # Fast enough to sit through. A hook slower than that is a hook people pass
 # `--no-verify` to, which is the same as not having one.
+# The test scripts run TypeScript through `--experimental-transform-types`,
+# which Node 26 removed, so the first thing the hook finds out is whether the
+# `node` it is about to use still has it. Failing here says why; failing in
+# `npm test` says only "bad option".
+node_major=$(node -p 'process.versions.node.split(".")[0]')
+if [ "$node_major" -ge 26 ]; then
+  echo "pre-commit: Node $(node -v) has no --experimental-transform-types." >&2
+  echo "Use Node 24 (see .node-version), e.g. \`nix shell nixpkgs#nodejs_24\`." >&2
+  exit 1
+fi
+
 npm run format:check
 npm run lint
 npm test
