@@ -79,6 +79,18 @@ function dolphinSaveDir(ctx: SaveContext, root: string): string {
   return joinPath(root, ctx.system === 'wii' ? 'Wii' : 'GC')
 }
 
+/**
+ * EmuDeck links a Citra-lineage emulator's `saves` at its emulated SD card,
+ * whose saves are keyed by title id — see `n3dsSavePaths`. States are named
+ * after the ROM.
+ */
+function n3dsFolder(emulatorName: string): FolderSaves {
+  return (ctx, root) => ({
+    ...n3dsSavePaths(ctx, joinPath(root, 'saves'), emulatorName),
+    states: perRom(joinPath(root, 'states'), [root])
+  })
+}
+
 export const FOLDERS: Readonly<Record<string, FolderSaves>> = {
   /**
    * EmuDeck ships every RetroArch sort flag off, so saves land flat in
@@ -167,14 +179,9 @@ export const FOLDERS: Readonly<Record<string, FolderSaves>> = {
     states: null,
     unsyncableReason: 'saves.vita3k'
   }),
-  /**
-   * EmuDeck links `azahar/saves` at the emulated SD card, whose saves are keyed
-   * by title id — see `n3dsSavePaths`. States are named after the ROM.
-   */
-  azahar: (ctx, root) => ({
-    ...n3dsSavePaths(ctx, joinPath(root, 'saves'), 'Azahar'),
-    states: perRom(joinPath(root, 'states'), [root])
-  }),
+  azahar: n3dsFolder('Azahar'),
+  lime3ds: n3dsFolder('Lime3DS'),
+  citra: n3dsFolder('Citra'),
   xemu: (_ctx, root) => ({
     saves: shared(joinPath(root, 'saves')),
     states: null,

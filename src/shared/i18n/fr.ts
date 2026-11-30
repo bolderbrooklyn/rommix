@@ -403,7 +403,6 @@ export const fr: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Europe',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Japon',
   'bios.note.dcBoot': 'ROM de démarrage Dreamcast',
-  'bios.note.dcFlash': 'Flash Dreamcast, contient l’horloge et la région',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Jeu de BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — modèle CDZ',
@@ -422,6 +421,12 @@ export const fr: Catalog = {
   'bios.note.tos': 'Image TOS Atari ST',
   'bios.note.jaguarCd': 'ROM d’amorçage Jaguar CD — remplace celle du cœur',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'ROM exécutive Intellivision',
+  'bios.note.intvGrom': 'ROM graphique Intellivision',
+  'bios.note.channelfPsu1': 'BIOS Channel F, première moitié',
+  'bios.note.channelfPsu2': 'BIOS Channel F, seconde moitié',
+  'bios.note.channelf2Psu1': 'BIOS Channel F II, première moitié',
+  'bios.note.o2rom': 'BIOS Odyssey 2',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS d’extension PC-8801',
@@ -480,7 +485,8 @@ export const fr: Catalog = {
   'game.fallbackTitle': 'Jeu',
   'game.play': 'Jouer',
   'game.playOnRomm': 'Jouer sur RomM',
-  'game.streamFromRomm': 'Streamer depuis RomM',
+  'game.rommBrowser': 'Dans le navigateur',
+  'game.rommStream': 'En streaming depuis le serveur',
   'player.howToLeave': 'Maintenez Start ou Échap pour revenir à RomMix',
   'game.running': 'En cours…',
   'game.newFiles_one': '{count} nouveau fichier · {size}',
@@ -677,9 +683,9 @@ export const fr: Catalog = {
     '{emulator} n’a pas encore de profil utilisateur : une sauvegarde n’a nulle part où aller. ' +
     'Lancez-le une fois et créez un profil.',
   'saves.n3dsNoTitleId':
-    'RomMix n’a pas pu lire d’identifiant de titre pour ce jeu, qui est ce avec quoi {emulator} ' +
-    'nomme son dossier de sauvegarde. Un .3ds, .cci, .cxi ou .cia non modifié se résout ' +
-    'automatiquement.',
+    '{emulator} range les sauvegardes sous l’identifiant de titre 3DS, et RomMix n’en a trouvé ' +
+    'aucun dans ce fichier qui ait des sauvegardes. Le contenu téléchargeable, les titres ' +
+    'système et les homebrews .3dsx n’en ont pas.',
 
   // -- les détails d'un jeu -------------------------------------------------
 

@@ -559,6 +559,21 @@ test('EmuDeck finds Azahar’s save folder by title id and still syncs its state
   assert.equal(paths.emulator, 'azahar')
 })
 
+test('EmuDeck finds Lime3DS and Citra saves by title id too', () => {
+  for (const variant of ['lime3ds', 'citra']) {
+    const paths = emuDeck({
+      romPath: `${HOME}/Emulation/roms/n3ds/game.3ds`,
+      system: 'n3ds',
+      variant
+    })
+    assert.match(
+      paths.saves?.dir ?? '',
+      new RegExp(`/saves/${variant}/saves/Nintendo 3DS/.+/title/00040000/00030800/data$`)
+    )
+    assert.equal(paths.states?.dir, `${HOME}/Emulation/saves/${variant}/states`)
+  }
+})
+
 test('EmuDeck puts an update’s Azahar saves in the base game’s folder', () => {
   const zero = '00000000000000000000000000000000'
   const paths = emuDeck({
@@ -1950,16 +1965,7 @@ function emuDeckFolders(): { folders: Set<string>; scripts: Set<string> } {
  * change rather than a silent one. Anything here keeping a shared card rather
  * than per-game files is a bug waiting on somebody with that emulator.
  */
-const UNDESCRIBED = new Set([
-  'BigPEmu',
-  'RMG',
-  'citra',
-  'lime3ds',
-  'melonds',
-  'mgba',
-  'scummvm',
-  'supermodel'
-])
+const UNDESCRIBED = new Set(['BigPEmu', 'RMG', 'melonds', 'mgba', 'scummvm', 'supermodel'])
 
 /**
  * Rows no launcher reaches yet.

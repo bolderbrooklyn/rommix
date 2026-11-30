@@ -115,11 +115,11 @@ function ciaTitleId(env: SaveEnvironment, path: string, header: string | null): 
     return null
   }
 
+  if (u32(header, CIA_TMD_SIZE) < TMD_HEADER_BYTES) return null
+
   const certs = u32(header, CIA_CERTS_SIZE)
   const ticket = u32(header, CIA_TICKET_SIZE)
-  const tmd = u32(header, CIA_TMD_SIZE)
   const tmdAt = align(align(CIA_HEADER_BYTES) + align(certs) + ticket)
-  if (tmd < TMD_HEADER_BYTES) return null
 
   const signed = env.read(path, tmdAt, 4)
   const signature = signed?.length === 4 ? SIGNATURE_BYTES[bigEndian32(signed, 0)] : undefined

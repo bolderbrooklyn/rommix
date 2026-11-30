@@ -408,7 +408,6 @@ export const en = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Europe',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japan',
   'bios.note.dcBoot': 'Dreamcast boot ROM',
-  'bios.note.dcFlash': 'Dreamcast flash, holds the clock and region',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo Geo BIOS set',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ model',
@@ -427,6 +426,12 @@ export const en = {
   'bios.note.tos': 'Atari ST TOS image',
   'bios.note.jaguarCd': 'Jaguar CD boot ROM — replaces the core’s own',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision executive ROM',
+  'bios.note.intvGrom': 'Intellivision graphics ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS, first half',
+  'bios.note.channelfPsu2': 'Channel F BIOS, second half',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS, first half',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 extension BIOS',
@@ -480,7 +485,8 @@ export const en = {
   'game.fallbackTitle': 'Game',
   'game.play': 'Play',
   'game.playOnRomm': 'Play on RomM',
-  'game.streamFromRomm': 'Stream from RomM',
+  'game.rommBrowser': 'In the browser',
+  'game.rommStream': 'Streamed from the server',
   'player.howToLeave': 'Hold Start or Esc to come back to RomMix',
   'game.running': 'Running…',
   'game.newFiles_one': '{count} new file · {size}',
@@ -677,8 +683,8 @@ export const en = {
     '{emulator} has no user profile yet, so there is nowhere for a save to go. Start it once and ' +
     'create a profile.',
   'saves.n3dsNoTitleId':
-    'RomMix could not read a title id for this game, which is how {emulator} names its save ' +
-    'folder. An unmodified .3ds, .cci, .cxi or .cia resolves automatically.',
+    '{emulator} files saves under the 3DS title id, and RomMix found none in this file that ' +
+    'has saves. Downloadable content, system titles and .3dsx homebrew have none.',
 
   // -- a game's details -----------------------------------------------------
 

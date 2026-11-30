@@ -411,7 +411,6 @@ export const de: Catalog = {
   'bios.note.segaCdE': 'Mega-CD-BIOS — Europa',
   'bios.note.segaCdJ': 'Mega-CD-BIOS — Japan',
   'bios.note.dcBoot': 'Dreamcast-Boot-ROM',
-  'bios.note.dcFlash': 'Dreamcast-Flash, enthält Uhr und Region',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo-Geo-BIOS-Satz',
   'bios.note.neocd': 'Neo-Geo-CD-BIOS — CDZ-Modell',
@@ -430,6 +429,12 @@ export const de: Catalog = {
   'bios.note.tos': 'Atari-ST-TOS-Abbild',
   'bios.note.jaguarCd': 'Jaguar-CD-Boot-ROM — ersetzt das des Kerns',
   'bios.note.colecovision': 'ColecoVision-BIOS',
+  'bios.note.intvExec': 'Intellivision-Executive-ROM',
+  'bios.note.intvGrom': 'Intellivision-Grafik-ROM',
+  'bios.note.channelfPsu1': 'Channel-F-BIOS, erste Hälfte',
+  'bios.note.channelfPsu2': 'Channel-F-BIOS, zweite Hälfte',
+  'bios.note.channelf2Psu1': 'Channel-F-II-BIOS, erste Hälfte',
+  'bios.note.o2rom': 'Odyssey-2-BIOS',
   'bios.note.pcfx': 'PC-FX-BIOS',
   'bios.note.n88': 'PC-8801-BIOS',
   'bios.note.n88Ext': 'PC-8801-Erweiterungs-BIOS',
@@ -486,7 +491,8 @@ export const de: Catalog = {
   'game.fallbackTitle': 'Spiel',
   'game.play': 'Spielen',
   'game.playOnRomm': 'Auf RomM spielen',
-  'game.streamFromRomm': 'Von RomM streamen',
+  'game.rommBrowser': 'Im Browser',
+  'game.rommStream': 'Vom Server gestreamt',
   'player.howToLeave': 'Start oder Esc gedrückt halten, um zu RomMix zurückzukehren',
   'game.running': 'Läuft…',
   'game.newFiles_one': '{count} neue Datei · {size}',
@@ -683,9 +689,9 @@ export const de: Catalog = {
     '{emulator} hat noch kein Benutzerprofil, ein Spielstand hat also nirgendwo hin. Starten Sie ' +
     'ihn einmal und legen Sie ein Profil an.',
   'saves.n3dsNoTitleId':
-    'RomMix konnte für dieses Spiel keine Title-ID lesen, nach der {emulator} seinen ' +
-    'Spielstandordner benennt. Eine unveränderte .3ds-, .cci-, .cxi- oder .cia-Datei wird ' +
-    'automatisch erkannt.',
+    '{emulator} legt Spielstände unter der 3DS-Title-ID ab, und RomMix hat in dieser Datei ' +
+    'keine gefunden, die Spielstände hat. Herunterladbare Inhalte, Systemtitel und ' +
+    '.3dsx-Homebrew haben keine.',
 
   // -- die Details eines Spiels ---------------------------------------------
 
