@@ -246,7 +246,7 @@ export function Hints({
   items,
   rowActions = false
 }: {
-  items: { key: string; label: string }[]
+  items: { key: string; pairedKey?: string; label: string }[]
   /** Offer sideways entry only while a row with buttons holds focus. */
   rowActions?: boolean
 }): JSX.Element {
@@ -318,6 +318,7 @@ export function Hints({
               <ButtonLegend label={keyLabel(item.key)} />
             )}
           </span>
+          {item.pairedKey && <span className="hint__key">{keyLabel(item.pairedKey)}</span>}
           {/* A is whatever is focused, when it has said what it does: the
               screen's own label describes one action out of several and is
               wrong the moment focus moves off it. Every other key is a screen

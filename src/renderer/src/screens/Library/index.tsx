@@ -729,18 +729,7 @@ function LibraryContent({
           },
           { key: 'Y', label: t('action.search') },
           { key: 'SELECT', label: t('library.headerReturn') },
-          ...(searchReady
-            ? [
-                { key: 'LT', label: t('library.previousLetter') },
-                { key: 'RT', label: t('library.nextLetter') }
-              ]
-            : []),
-          ...(canCycle
-            ? [
-                { key: 'LB', label: t('library.previousPlatform') },
-                { key: 'RB', label: t('library.nextPlatform') }
-              ]
-            : []),
+          ...(searchReady ? [{ key: 'LT', pairedKey: 'RT', label: t('library.letters') }] : []),
           { key: 'B', label: t('action.back') }
         ]}
       />

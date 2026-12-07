@@ -122,8 +122,7 @@ export function SettingsScreen({ open }: { open?: SettingsTarget }): JSX.Element
       <Hints
         items={[
           { key: 'A', label: t('action.select') },
-          { key: 'LT', label: t('action.previousTab') },
-          { key: 'RT', label: t('action.nextTab') },
+          { key: 'LT', pairedKey: 'RT', label: t('action.tabs') },
           { key: 'B', label: t('action.back') }
         ]}
       />
