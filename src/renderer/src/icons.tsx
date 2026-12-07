@@ -225,20 +225,25 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS
 
-/** Keep the four face buttons optically balanced across fallback fonts. */
-const faceShapes: Record<string, JSX.Element> = {
+/** Options and Menu share the same marking, but have different accessible names. */
+const menuBars = <path d="M2 3.5h12M2 8h12M2 12.5h12" />
+const buttonShapes: Record<string, JSX.Element> = {
   '×': <path d="M3 3l10 10M13 3 3 13" />,
   '○': <circle cx="8" cy="8" r="6" />,
   '□': <rect x="2.5" y="2.5" width="11" height="11" rx="0.6" />,
-  '△': <path d="M8 1.8 14.6 13.5H1.4Z" />
+  '△': <path d="M8 1.8 14.6 13.5H1.4Z" />,
+  Menu: menuBars,
+  View: <path strokeWidth="1.6" d="M3.5 10H1.2V2.5h9V4M5.8 6h9v7.5h-9Z" />,
+  Options: menuBars,
+  Create: <path d="M2 5.5 5 12.5M8 2v9M14 5.5l-3 7" />
 }
 
 export function ButtonLegend({ label }: { label: string }): JSX.Element {
-  const shape = Object.hasOwn(faceShapes, label) && faceShapes[label]
+  const shape = Object.hasOwn(buttonShapes, label) && buttonShapes[label]
   if (!shape) return <>{label}</>
   return (
     <svg
-      className="face-button"
+      className="button-symbol"
       width="16"
       height="16"
       viewBox="0 0 16 16"

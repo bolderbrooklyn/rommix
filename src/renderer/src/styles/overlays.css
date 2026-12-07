@@ -275,13 +275,18 @@
 }
 
 /* The symbol fits inside the original round chip without text padding. */
-.hint__key:has(> .face-button) {
+.hint__key:has(> .button-symbol) {
   width: 22px;
   padding: 0;
 }
 
-.face-button {
+.button-symbol {
   vertical-align: middle;
+}
+
+/* Let the SVG title identify a marking on hover within the passive footer. */
+.hints .button-symbol {
+  pointer-events: auto;
 }
 
 .hint__alternative {

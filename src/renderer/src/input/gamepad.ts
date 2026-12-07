@@ -31,8 +31,11 @@ const playstationLabels: Record<string, string> = {
   SELECT: 'Create'
 }
 
+const xboxLabels: Record<string, string> = { START: 'Menu', SELECT: 'View' }
+
 export function gamepadLabel(key: string, kind: PadKind): string {
-  return kind === 'playstation' ? (playstationLabels[key.toUpperCase()] ?? key) : key
+  const labels = kind === 'playstation' ? playstationLabels : xboxLabels
+  return labels[key.toUpperCase()] ?? key
 }
 
 /** Is a pad plugged in at all? Decides the first guess, before any input. */

@@ -318,8 +318,8 @@ function FilterDraft({
       <FocusZone id="filter-actions">
         <div className="filter-footer">
           <p>
-            <ButtonLegend label={keyLabel('A')} /> · {t('filters.choose')}　{keyLabel('SELECT')} ·{' '}
-            {t('filters.actions')}　{' · '}
+            <ButtonLegend label={keyLabel('A')} /> · {t('filters.choose')}　
+            <ButtonLegend label={keyLabel('SELECT')} /> · {t('filters.actions')}　{' · '}
             <ButtonLegend label={keyLabel('B')} /> · {t('filters.cancel')}
           </p>
           <div className="btn-row">
@@ -500,7 +500,7 @@ function FacetOptions({
           <p>
             <ButtonLegend label={keyLabel('A')} /> · {t('filters.choose')}　
             <ButtonLegend label={keyLabel('Y')} /> · {t('action.search')}　{' · '}
-            {keyLabel('SELECT')} · {t('filters.actions')}
+            <ButtonLegend label={keyLabel('SELECT')} /> · {t('filters.actions')}
             {' · '}
             <ButtonLegend label={keyLabel('B')} /> · {t('filters.done')}
           </p>

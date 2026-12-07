@@ -237,7 +237,7 @@ describe('controller hints', () => {
     assert.equal(readPads([sony(), xbox()], move.active, move.axes, move.masks).hints, null)
   })
 
-  test('face buttons, shoulders, triggers and menu labels use PlayStation positions', () => {
+  test('face buttons, shoulders, triggers and menu labels follow the controller layout', () => {
     assert.equal(
       gamepadKind('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'),
       'playstation'
@@ -250,7 +250,7 @@ describe('controller hints', () => {
     )
     assert.deepEqual(
       keys.map((k) => gamepadLabel(k, 'gamepad')),
-      keys
+      ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Menu', 'View']
     )
   })
 })

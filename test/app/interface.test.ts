@@ -598,14 +598,25 @@ describe('driving it with a controller', () => {
         ),
         3
       )
-      const icons = `[...document.querySelectorAll('.hints .face-button')]`
+      const icons = `[...document.querySelectorAll('.hints .button-symbol')]`
       const sizes = await app.read<number[]>(`${icons}.map(svg => {
         const bounds = svg.getBoundingClientRect()
         const chip = svg.parentElement.getBoundingClientRect()
         return bounds.width === bounds.height ? bounds.width / Math.min(chip.width, chip.height) : 0
       })`)
-      assert.equal(sizes.length, 4)
+      assert.equal(sizes.length, 5)
       assert.ok(sizes.every((size) => size > 0.65 && size < 0.85))
+      await pad.tap(5)
+      await app.waitFor(
+        `document.querySelector('.hints svg[aria-label="Create"]')`,
+        'Create on the Systems screen'
+      )
+      assert.deepEqual(
+        await app.read<string[]>(`${icons}.map(svg => svg.getAttribute('aria-label'))`),
+        ['×', 'Create', '○', '□', 'Options']
+      )
+      await pad.tap(4)
+      await app.waitFor(`document.querySelector('[data-screen="home"] .hints')`, 'back to Home')
       await pad.tap(2)
       await app.waitFor(
         `document.querySelector('.overlay [data-action="open-settings"]')`,
@@ -617,8 +628,12 @@ describe('driving it with a controller', () => {
         '(() => { navigator.getGamepads = () => [window.__rommixPad]; return true })()'
       )
       await pad.tap(14)
-      await app.waitFor(`${labels}.includes('Start')`, 'Xbox hints')
-      assert.deepEqual(await app.read<string[]>(labels), ['A', 'Y', 'B', 'X', 'Start'])
+      await app.waitFor(`${labels}.includes('Menu')`, 'Xbox hints')
+      assert.deepEqual(await app.read<string[]>(labels), ['A', 'Y', 'B', 'X', 'Menu'])
+      assert.deepEqual(
+        await app.read<string[]>(`${icons}.map(svg => svg.getAttribute('aria-label'))`),
+        ['Menu']
+      )
     } finally {
       await pad.unplug()
     }

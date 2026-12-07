@@ -127,7 +127,11 @@ try {
       }
       await page.locator('.hints').waitFor()
       assert.equal(await menuHint.count(), 1)
-      assert.deepEqual(await menuKeys.allTextContents(), ['B', 'X', 'Start'])
+      assert.deepEqual(await menuKeys.allTextContents(), ['B', 'X', 'Menu'])
+      if (root === 'systems' || root === 'library') {
+        assert.equal(await page.locator('.hints svg[aria-label="View"]').count(), 1)
+      }
+      assert.equal(await menuHint.locator('svg[aria-label="Menu"]').count(), 1)
       await tap(5, pad)
     }
   }
@@ -140,7 +144,7 @@ try {
     await tap(0, pad)
     await screen('settings')
     await page.locator('.hints').waitFor()
-    assert.deepEqual(await menuKeys.allTextContents(), ['X', 'Start'])
+    assert.deepEqual(await menuKeys.allTextContents(), ['X', 'Menu'])
     assert.equal(
       await page
         .locator('.hints > span')
