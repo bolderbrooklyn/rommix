@@ -4,6 +4,41 @@ Newest first. `npm run release` adds the entry for a version, falling back to th
 commit subjects and ids since the previous tag — so write the section by hand
 before releasing if you want prose instead. See [Releasing](README.md#releasing).
 
+## 0.27.0-remix.1 — 2026-12-07
+
+#### RomMix-Remix improvements
+
+- **Local multiplayer in EmulatorJS.** Press Start or Options on a second
+  controller to join. Steam Input copies of the same controller no longer
+  take an extra seat. Players with empty control layouts inherit P1's
+  gamepad bindings. Existing layouts stay intact.
+- **Leaving a game.** Only P1 can exit EmulatorJS by holding Start or Options
+  for 1.5 seconds. If P1 disconnects, the next player takes over. Release
+  the button and hold it again if it was already down during the handoff.
+- **Controller hints.** Switch between a DualSense and an Xbox-style pad
+  to see the matching button symbols, including Create and Options on
+  PlayStation and View and Menu on Xbox.
+- **More room for shortcuts.** Equivalent controls share a label. Platform
+  and game screens keep hints on one row, even at 200% scale on Steam Deck.
+- **Linux controller support.** The AppImage now bundles a Go controller
+  reader, so native gamepad input no longer requires Python.
+
+#### Changes from [RomMix 0.27.0](https://github.com/leclercb/rommix/releases/tag/v0.27.0)
+
+- **Play on RomM.** Browser play and streaming share a chooser in the
+  original client. Remix keeps both options alongside local emulators in
+  its existing launch menu.
+- **Save sync.** Nintendo 3DS saves are matched by title ID. Folder saves
+  use the `rommix` slot on the server. Compatible older saves remain available.
+- **Downloads and launches.** ZIP files in multi-file games can be verified
+  against the largest file inside the archive. PDF manuals are skipped when
+  choosing what to launch, including on existing installs.
+- **BIOS guidance.** Added lists for Intellivision, Odyssey 2 and Channel F,
+  and corrected the Dreamcast requirements for Flycast.
+- **Achievements and updates.** Earned achievements now match by badge.
+  The last update check survives restarts. Electron and other dependencies
+  have been updated.
+
 ## 0.27.0 — 2026-12-06
 
 - chore: update the dependencies (a24aab2)
