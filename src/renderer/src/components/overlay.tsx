@@ -246,7 +246,7 @@ export function Hints({
   items,
   rowActions = false
 }: {
-  items: { key: string; pairedKey?: string; label: string }[]
+  items: { key: string; pairedKey?: string; label: string; compactIcon?: IconName }[]
   /** Offer sideways entry only while a row with buttons holds focus. */
   rowActions?: boolean
 }): JSX.Element {
@@ -323,7 +323,18 @@ export function Hints({
               screen's own label describes one action out of several and is
               wrong the moment focus moves off it. Every other key is a screen
               or app binding, and means the same wherever focus happens to be. */}
-          {item.key === 'A' && focusedAction ? focusedAction : item.label}
+          {item.compactIcon ? (
+            <>
+              <span className="hint__full">{item.label}</span>
+              <span className="hint__compact" role="img" aria-label={item.label} title={item.label}>
+                <Icon name={item.compactIcon} />
+              </span>
+            </>
+          ) : item.key === 'A' && focusedAction ? (
+            focusedAction
+          ) : (
+            item.label
+          )}
         </span>
       ))}
     </div>

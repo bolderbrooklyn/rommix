@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { uiScaleFor } from '../../src/main/ui-scale.ts'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 1280, height: 800 } })
@@ -28,9 +29,11 @@ async function checkRow(header, shoulders, triggers) {
     .filter({ has: page.locator('.hint__key', { hasText: triggers[0] }) })
   assert.deepEqual(await pair.locator('.hint__key').allTextContents(), triggers)
   const layout = await page.locator('.hints').evaluate((bar) => {
-    const items = [...bar.children].map((item) => item.getBoundingClientRect())
+    const items = [...bar.children]
+      .filter((item) => item.offsetWidth)
+      .map((item) => item.getBoundingClientRect())
     return {
-      rows: new Set(items.slice(1).map((box) => box.top)).size,
+      rows: new Set(items.map((box) => box.top)).size,
       fits:
         items.every(
           (box, i) =>
@@ -72,25 +75,32 @@ try {
   await game.waitFor()
   await page.evaluate(() => rommix.system.updateSettings({ uiScale: 1 }))
   await page.evaluate(() => document.fonts.ready)
-  for (const viewport of [
-    { width: 960, height: 540 },
-    { width: 1280, height: 800 },
-    { width: 1600, height: 900 }
+  // Electron zoom changes the effective viewport. The demo's CSS zoom is disabled above.
+  for (const [width, height] of [
+    [1280, 800],
+    [1920, 1080],
+    [3840, 2160]
   ]) {
-    await page.setViewportSize(viewport)
-    await page.keyboard.press('ArrowRight')
-    await frames()
-    await checkRow('.platform-carousel', ['Shift+Tab', 'Tab'], ['PgUp', 'PgDn'])
-    await tap('DualSense Wireless Controller', 14)
-    await checkRow('.platform-carousel', ['L1', 'R1'], ['L2', 'R2'])
-    await tap('Steam Virtual Gamepad', 15)
-    await checkRow('.platform-carousel', ['LB', 'RB'], ['LT', 'RT'])
-    if (viewport.width >= 1280) assert.ok(await page.locator('.hints__version').isVisible())
+    for (const choice of [0, 1, 1.25, 1.5, 2]) {
+      const factor = uiScaleFor(height, choice)
+      const viewport = { width: Math.floor(width / factor), height: Math.floor(height / factor) }
+      await page.setViewportSize(viewport)
+      await page.keyboard.press('ArrowRight')
+      await frames()
+      await checkRow('.platform-carousel', ['Shift+Tab', 'Tab'], ['PgUp', 'PgDn'])
+      await tap('DualSense Wireless Controller', 14)
+      await checkRow('.platform-carousel', ['L1', 'R1'], ['L2', 'R2'])
+      await tap('Steam Virtual Gamepad', 15)
+      await checkRow('.platform-carousel', ['LB', 'RB'], ['LT', 'RT'])
+      if (viewport.width >= 1280) assert.ok(await page.locator('.hints__version').isVisible())
+    }
   }
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await page.locator('[data-platform-slot=next]').hover()
+  // A long focused action must not push Menu onto a second line at 200%.
+  await page.setViewportSize({ width: 640, height: 400 })
+  await page.locator('[data-platform-slot=previous]').hover()
   await frames()
   await checkRow('.platform-carousel', ['LB', 'RB'], ['LT', 'RT'])
+  await page.setViewportSize({ width: 1280, height: 800 })
   await game.click()
   await page.locator('.game-screen .hints').waitFor()
   await tap('DualSense Wireless Controller', 15)

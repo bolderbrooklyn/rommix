@@ -727,9 +727,18 @@ function LibraryContent({
             key: 'A',
             label: t('action.open')
           },
-          { key: 'Y', label: t('action.search') },
-          { key: 'SELECT', label: t('library.headerReturn') },
-          ...(searchReady ? [{ key: 'LT', pairedKey: 'RT', label: t('library.letters') }] : []),
+          { key: 'Y', label: t('action.search'), compactIcon: 'search' },
+          { key: 'SELECT', label: t('library.headerReturn'), compactIcon: 'headerReturn' },
+          ...(searchReady
+            ? [
+                {
+                  key: 'LT',
+                  pairedKey: 'RT',
+                  label: t('library.letters'),
+                  compactIcon: 'letters' as const
+                }
+              ]
+            : []),
           { key: 'B', label: t('action.back') }
         ]}
       />
