@@ -53,6 +53,11 @@ jobs:
           node-version: 24
           cache: npm
 
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+          cache: false
+
       - name: Read the version
         id: meta
         run: |
@@ -90,7 +95,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: python3 -m unittest discover -s src/main/input -p 'test_*.py'
+      - run: go -C src/main/input/gamepad test -v ./...
       - run: python3 -m unittest discover -s src/main/esde -p 'test_*.py'
 
       # `npm run appimage` is these two together; they are split so that a

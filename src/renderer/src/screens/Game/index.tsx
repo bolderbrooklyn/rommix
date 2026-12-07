@@ -1002,10 +1002,7 @@ function GameContent({
       <Hints
         items={[
           { key: 'A', label: entry ? t('game.play') : t('action.download') },
-          { key: 'LB', label: t('game.previousGame') },
-          { key: 'RB', label: t('game.nextGame') },
-          { key: 'LT', label: t('action.previousTab') },
-          { key: 'RT', label: t('action.nextTab') },
+          { key: 'LT', pairedKey: 'RT', label: t('action.tabs') },
           { key: 'B', label: t('action.back') }
         ]}
       />

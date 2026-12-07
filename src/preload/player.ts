@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import { LEAVE_HOLD_MS, type PadState, startHeld } from '../shared/hold.ts'
+import { PlayerExitHold, type PadState, startHeld } from '../shared/hold.ts'
 import type { NativeGamepads, NativePad } from '../shared/native-gamepad.ts'
 import { installNativePlayerGamepads } from './player-gamepads.ts'
 
@@ -73,7 +73,7 @@ if (browserPlayer) {
   contextBridge.executeInMainWorld({ func: installNativePlayerGamepads })
 }
 
-let since: number | null = null
+const hold = new PlayerExitHold()
 let asked = false
 function requestLeave(reason: 'start' | 'button'): void {
   if (asked) return
@@ -82,12 +82,16 @@ function requestLeave(reason: 'start' | 'button'): void {
 }
 
 function poll(now: number): void {
-  const held =
-    readNative() === null &&
-    page.navigator.getGamepads().some((pad) => pad !== null && startHeld(pad))
-  if (!held) since = null
-  else if (since === null) since = now
-  else if (now - since >= LEAVE_HOLD_MS) requestLeave('start')
+  const pads = readNative() === null ? page.navigator.getGamepads() : []
+  // Streaming keeps its any-controller shortcut.
+  const exit = browserPlayer
+    ? hold.readBrowser(pads, now)
+    : hold.read(
+        0,
+        pads.some((pad) => pad !== null && startHeld(pad)),
+        now
+      )
+  if (exit) requestLeave('start')
   page.requestAnimationFrame(poll)
 }
 page.requestAnimationFrame(poll)

@@ -169,8 +169,7 @@ export const sv: Catalog = {
   'library.view': 'Vy',
   'library.grid': 'Rutnät',
   'library.headerReturn': 'Sidhuvud / tillbaka',
-  'library.previousLetter': 'Föregående bokstav',
-  'library.nextLetter': 'Nästa bokstav',
+  'library.letters': 'Bokstäver',
   'library.previousPlatform': 'Föregående system',
   'library.nextPlatform': 'Nästa system',
   'library.loadingLetter': 'Läser in nästa bokstav…',
@@ -213,8 +212,7 @@ export const sv: Catalog = {
   'action.collapse': 'Fäll ihop',
   'action.moveUp': 'Flytta upp',
   'action.moveDown': 'Flytta ned',
-  'action.previousTab': 'Föregående flik',
-  'action.nextTab': 'Nästa flik',
+  'action.tabs': 'Flikar',
   'action.rowActions': 'Till radens knappar',
   'action.openInBrowser': 'Öppna i webbläsare',
   'value.on': 'På',
@@ -535,6 +533,12 @@ export const sv: Catalog = {
   'bios.note.tos': 'Atari ST TOS-avbildning',
   'bios.note.jaguarCd': 'Jaguar CD start-ROM — ersätter kärnans egen',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — System-ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafik-ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — första halvan',
+  'bios.note.channelfPsu2': 'Channel F BIOS — andra halvan',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — första halvan',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 utöknings-BIOS',
@@ -720,6 +724,8 @@ export const sv: Catalog = {
   'saves.xemu':
     'Xemu har en emulerad Xbox-hårddisk för alla spel, så ingen sparfil tillhör bara detta spel.',
   'saves.xroar': 'XRoar skriver inga batterisparfiler; endast sparlägen synkroniseras.',
+  'saves.n3dsNoTitleId':
+    '{emulator} sparar efter spelets titel-ID för 3DS. Filen saknar ett användbart ID. DLC, systemtitlar och hemgjorda .3dsx-spel saknar sådana ID:n.',
   'saves.shadps4NoData': 'RomMix har inte hittat var shadPS4 sparar sina data.',
   'saves.shadps4NoSerial':
     'Spelet anger inget PS4-serienummer, så RomMix kan inte avgöra vilken av shadPS4:s sparmappar som tillhör det.',
@@ -1159,13 +1165,5 @@ export const sv: Catalog = {
   'host.flathubFailed':
     'Kunde inte lägga till Flathub-källan. Lägg till den manuellt med: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': 'Vägrar installera ett misstänkt program-id: {appId}',
-  'host.flatpakFailed': 'Kunde inte köra flatpak: {reason}',
-  'bios.note.intvExec': 'Intellivision executive-ROM',
-  'bios.note.intvGrom': 'Intellivision grafik-ROM',
-  'bios.note.channelfPsu1': 'Channel F BIOS, första halvan',
-  'bios.note.channelfPsu2': 'Channel F BIOS, andra halvan',
-  'bios.note.channelf2Psu1': 'Channel F II BIOS, första halvan',
-  'bios.note.o2rom': 'Odyssey 2 BIOS',
-  'saves.n3dsNoTitleId':
-    '{emulator} lagrar sparfiler under 3DS-titel-ID, och RomMix hittade inget i den här filen som har sparfiler. Nedladdningsbart innehåll, systemtitlar och .3dsx-homebrew saknar det.'
+  'host.flatpakFailed': 'Kunde inte köra flatpak: {reason}'
 }

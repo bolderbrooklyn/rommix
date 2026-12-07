@@ -173,8 +173,7 @@ export const it: Catalog = {
   'library.view': 'Vista',
   'library.grid': 'Griglia',
   'library.headerReturn': 'Intestazione / ritorno',
-  'library.previousLetter': 'Lettera precedente',
-  'library.nextLetter': 'Lettera successiva',
+  'library.letters': 'Lettere',
   'library.previousPlatform': 'Sistema precedente',
   'library.nextPlatform': 'Sistema successivo',
   'library.loadingLetter': 'Caricamento lettera successiva…',
@@ -217,8 +216,7 @@ export const it: Catalog = {
   'action.collapse': 'Comprimi',
   'action.moveUp': 'Sposta su',
   'action.moveDown': 'Sposta giù',
-  'action.previousTab': 'Scheda precedente',
-  'action.nextTab': 'Scheda successiva',
+  'action.tabs': 'Schede',
   'action.rowActions': 'Ai pulsanti della riga',
   'action.openInBrowser': 'Apri nel browser',
   'value.on': 'Attivo',
@@ -559,6 +557,12 @@ export const it: Catalog = {
   'bios.note.tos': 'Immagine TOS Atari ST',
   'bios.note.jaguarCd': 'ROM di avvio Jaguar CD — sostituisce quella del core',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — ROM di sistema',
+  'bios.note.intvGrom': 'Intellivision GROM — ROM grafica',
+  'bios.note.channelfPsu1': 'Channel F BIOS — prima metà',
+  'bios.note.channelfPsu2': 'Channel F BIOS — seconda metà',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — prima metà',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS di espansione PC-8801',
@@ -753,6 +757,8 @@ export const it: Catalog = {
   'saves.xemu':
     'Xemu usa un disco Xbox emulato condiviso da tutti i giochi: non esiste un file di salvataggio per il solo gioco.',
   'saves.xroar': 'XRoar non scrive salvataggi a batteria; vengono sincronizzati solo gli stati.',
+  'saves.n3dsNoTitleId':
+    '{emulator} usa l’ID del titolo 3DS per i salvataggi. Il file non contiene un ID valido per i salvataggi. DLC, titoli di sistema e homebrew .3dsx ne sono privi.',
   'saves.shadps4NoData': 'RomMix non ha trovato dove shadPS4 conserva i salvataggi.',
   'saves.shadps4NoSerial':
     'Il gioco non indica un seriale PS4: RomMix non sa quale cartella salvataggi shadPS4 gli appartenga.',
@@ -1203,13 +1209,5 @@ export const it: Catalog = {
   'host.flathubFailed':
     'Impossibile aggiungere Flathub. Aggiungilo manualmente con: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': 'Installazione rifiutata per ID app sospetto: {appId}',
-  'host.flatpakFailed': 'Impossibile eseguire flatpak: {reason}',
-  'bios.note.intvExec': 'ROM executive Intellivision',
-  'bios.note.intvGrom': 'ROM grafica Intellivision',
-  'bios.note.channelfPsu1': 'BIOS Channel F, prima metà',
-  'bios.note.channelfPsu2': 'BIOS Channel F, seconda metà',
-  'bios.note.channelf2Psu1': 'BIOS Channel F II, prima metà',
-  'bios.note.o2rom': 'BIOS Odyssey 2',
-  'saves.n3dsNoTitleId':
-    '{emulator} archivia i salvataggi sotto l’ID titolo 3DS e RomMix non ne ha trovato nessuno in questo file che contiene salvataggi. Contenuti scaricabili, titoli di sistema e homebrew .3dsx non ne hanno.'
+  'host.flatpakFailed': 'Impossibile eseguire flatpak: {reason}'
 }

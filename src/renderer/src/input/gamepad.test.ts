@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
-import { readPads } from './gamepad.ts'
+import { gamepadKind, gamepadLabel, readPads } from './gamepad.ts'
 
 /**
  * What the poll sees, with every connected pad folded into one.
@@ -193,5 +193,64 @@ describe('a pad Chromium has no mapping for', () => {
 
   test('on a mapped pad button 7 is the right trigger, not Start', () => {
     assert.ok(!readPads([pad(0, [7])], null).buttons.has('start'))
+  })
+})
+
+describe('controller hints', () => {
+  const sony = (buttons: number[] = [], x = 0): Gamepad =>
+    Object.assign(pad(1, buttons, [x, 0]), { id: 'DualSense Wireless Controller (Linux native)' })
+  const xbox = (buttons: number[] = []): Gamepad =>
+    Object.assign(pad(0, buttons), { id: 'Microsoft X-Box 360 pad 1' })
+
+  test('physical PlayStation input wins over its Steam mirror in either order', () => {
+    for (const pads of [
+      [xbox([12]), sony([12])],
+      [sony([12]), xbox([12])]
+    ]) {
+      const read = readPads(pads, 0)
+      assert.equal(read.hints, 'playstation')
+      assert.deepEqual([...read.buttons], ['up'])
+    }
+    const first = readPads([xbox(), sony([0])], null)
+    const mirrored = readPads([xbox([0]), sony([0])], first.active, first.axes, first.masks)
+    assert.equal(mirrored.hints, null)
+    const other = readPads(
+      [xbox([0, 4]), sony([0])],
+      mirrored.active,
+      mirrored.axes,
+      mirrored.masks
+    )
+    assert.equal(other.hints, 'gamepad')
+    const virtualFirst = readPads([xbox([1]), sony()], null)
+    assert.equal(
+      readPads([xbox([1]), sony([1])], 0, virtualFirst.axes, virtualFirst.masks).hints,
+      'playstation'
+    )
+  })
+
+  test('idle sticks and releases leave hints alone, fresh movement selects the pad', () => {
+    assert.equal(readPads([sony([], 0.9)], null).hints, null)
+    const idle = readPads([sony([], 0.1), xbox([4])], null)
+    assert.equal(idle.hints, 'gamepad')
+    const move = readPads([sony([], 0.9), xbox()], idle.active, idle.axes, idle.masks)
+    assert.equal(move.hints, 'playstation')
+    assert.equal(readPads([sony(), xbox()], move.active, move.axes, move.masks).hints, null)
+  })
+
+  test('face buttons, shoulders, triggers and menu labels follow the controller layout', () => {
+    assert.equal(
+      gamepadKind('Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)'),
+      'playstation'
+    )
+    assert.equal(gamepadKind('Wireless Controller'), 'gamepad')
+    const keys = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Start', 'SELECT']
+    assert.deepEqual(
+      keys.map((k) => gamepadLabel(k, 'playstation')),
+      ['×', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Options', 'Create']
+    )
+    assert.deepEqual(
+      keys.map((k) => gamepadLabel(k, 'gamepad')),
+      ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Menu', 'View']
+    )
   })
 })

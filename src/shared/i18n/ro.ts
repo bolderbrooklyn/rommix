@@ -171,8 +171,7 @@ export const ro: Catalog = {
   'library.view': 'Vizualizare',
   'library.grid': 'Grilă',
   'library.headerReturn': 'Antet / înapoi',
-  'library.previousLetter': 'Litera anterioară',
-  'library.nextLetter': 'Litera următoare',
+  'library.letters': 'Litere',
   'library.previousPlatform': 'Sistemul anterior',
   'library.nextPlatform': 'Sistemul următor',
   'library.loadingLetter': 'Se încarcă litera următoare…',
@@ -215,8 +214,7 @@ export const ro: Catalog = {
   'action.collapse': 'Restrânge',
   'action.moveUp': 'Mută în sus',
   'action.moveDown': 'Mută în jos',
-  'action.previousTab': 'Fila anterioară',
-  'action.nextTab': 'Fila următoare',
+  'action.tabs': 'File',
   'action.rowActions': 'La butoanele rândului',
   'action.openInBrowser': 'Deschide în browser',
   'value.on': 'Activat',
@@ -536,6 +534,12 @@ export const ro: Catalog = {
   'bios.note.tos': 'Imagine TOS Atari ST',
   'bios.note.jaguarCd': 'ROM de pornire Jaguar CD — îl înlocuiește pe cel al nucleului',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — ROM de sistem',
+  'bios.note.intvGrom': 'Intellivision GROM — ROM grafic',
+  'bios.note.channelfPsu1': 'Channel F BIOS — prima jumătate',
+  'bios.note.channelfPsu2': 'Channel F BIOS — a doua jumătate',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — prima jumătate',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS de extensie PC-8801',
@@ -721,6 +725,8 @@ export const ro: Catalog = {
   'saves.xemu':
     'Xemu folosește un disc Xbox emulat comun tuturor jocurilor, deci nu există salvare separată pentru acest joc.',
   'saves.xroar': 'XRoar nu scrie salvări pe baterie; doar stările sale sunt sincronizate.',
+  'saves.n3dsNoTitleId':
+    '{emulator} salvează după ID-ul titlului 3DS. Fișierul nu conține un ID utilizabil. DLC-urile, titlurile de sistem și jocurile homebrew .3dsx nu au un astfel de ID.',
   'saves.shadps4NoData': 'RomMix nu a găsit unde păstrează shadPS4 salvările.',
   'saves.shadps4NoSerial':
     'Jocul nu specifică un număr de serie PS4, deci RomMix nu poate identifica dosarul său de salvare shadPS4.',
@@ -1205,13 +1211,5 @@ export const ro: Catalog = {
   'system.controller_few': 'Controlere',
   'system.checkedProblems_few': 'Verificat — {count} lucruri de rezolvat',
   'error.savesNotFetched_few': '{count} salvări nu au putut fi descărcate din RomM.',
-  'error.savesNotSent_few': '{count} salvări nu au putut fi trimise la RomM.',
-  'bios.note.intvExec': 'ROM executiv Intellivision',
-  'bios.note.intvGrom': 'ROM grafic Intellivision',
-  'bios.note.channelfPsu1': 'BIOS Channel F, prima jumătate',
-  'bios.note.channelfPsu2': 'BIOS Channel F, a doua jumătate',
-  'bios.note.channelf2Psu1': 'BIOS Channel F II, prima jumătate',
-  'bios.note.o2rom': 'BIOS Odyssey 2',
-  'saves.n3dsNoTitleId':
-    '{emulator} păstrează salvările sub ID-ul de titlu 3DS, iar RomMix nu a găsit niciunul în acest fișier care are salvări. Conținutul descărcabil, titlurile de sistem și homebrew-ul .3dsx nu au.'
+  'error.savesNotSent_few': '{count} salvări nu au putut fi trimise la RomM.'
 }

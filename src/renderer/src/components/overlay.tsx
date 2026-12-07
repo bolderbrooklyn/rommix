@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type JSX, type ReactNode } from 'react'
 import {
   FocusLayer,
   useAction,
@@ -10,7 +10,7 @@ import {
 import type { MessageKey } from '@shared/i18n'
 import type { PowerAction } from '@shared/types'
 import { useApp, useI18n } from '../state'
-import { DpadRight, Icon, type IconName } from '../icons'
+import { ButtonLegend, DpadRight, Icon, type IconName } from '../icons'
 import { FocusButton } from './controls'
 import { Filled } from './text'
 
@@ -246,7 +246,7 @@ export function Hints({
   items,
   rowActions = false
 }: {
-  items: { key: string; label: string }[]
+  items: { key: string; pairedKey?: string; label: string; compactIcon?: IconName }[]
   /** Offer sideways entry only while a row with buttons holds focus. */
   rowActions?: boolean
 }): JSX.Element {
@@ -262,9 +262,10 @@ export function Hints({
       route.name === 'systems' ||
       route.name === 'collections' ||
       (route.name === 'library' && route.view?.platformId === undefined))
-  const hints = items.map((item) =>
-    item.key === 'B' && rootMenu ? { ...item, label: t('action.menu') } : item
-  )
+  // Back also opens the menu on root screens. X and Start both map to M on a keyboard.
+  const hints = items.filter((item) => !(rootMenu && item.key === 'B'))
+  const menuAlternatives = rootMenu ? ['B'] : []
+  if (keyLabel('X') !== keyLabel('Start')) menuAlternatives.push('X')
   if (rowActions && focusedRowActions)
     hints.splice(1, 0, { key: 'Right', label: t('action.rowActions') })
   // Start is an app-wide menu action after setup, including utility pages.
@@ -301,18 +302,39 @@ export function Hints({
       </span>
       {hints.map((item) => (
         <span key={item.key + item.label}>
+          {item.key === 'Start' &&
+            menuAlternatives.map((button) => (
+              <Fragment key={button}>
+                <span className="hint__key">
+                  <ButtonLegend label={keyLabel(button)} />
+                </span>
+                <span className="hint__alternative">/</span>
+              </Fragment>
+            ))}
           <span className="hint__key">
-            {item.key === 'Right' && inputKind === 'gamepad' ? (
+            {item.key === 'Right' && inputKind !== 'keyboard' ? (
               <DpadRight label={t('key.dpadRight')} />
             ) : (
-              keyLabel(item.key)
+              <ButtonLegend label={keyLabel(item.key)} />
             )}
           </span>
+          {item.pairedKey && <span className="hint__key">{keyLabel(item.pairedKey)}</span>}
           {/* A is whatever is focused, when it has said what it does: the
               screen's own label describes one action out of several and is
               wrong the moment focus moves off it. Every other key is a screen
               or app binding, and means the same wherever focus happens to be. */}
-          {item.key === 'A' && focusedAction ? focusedAction : item.label}
+          {item.compactIcon ? (
+            <>
+              <span className="hint__full">{item.label}</span>
+              <span className="hint__compact" role="img" aria-label={item.label} title={item.label}>
+                <Icon name={item.compactIcon} />
+              </span>
+            </>
+          ) : item.key === 'A' && focusedAction ? (
+            focusedAction
+          ) : (
+            item.label
+          )}
         </span>
       ))}
     </div>

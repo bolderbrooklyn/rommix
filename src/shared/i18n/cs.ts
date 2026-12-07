@@ -166,8 +166,7 @@ export const cs: Catalog = {
   'library.view': 'Zobrazení',
   'library.grid': 'Mřížka',
   'library.headerReturn': 'Záhlaví / návrat',
-  'library.previousLetter': 'Předchozí písmeno',
-  'library.nextLetter': 'Další písmeno',
+  'library.letters': 'Písmena',
   'library.previousPlatform': 'Předchozí systém',
   'library.nextPlatform': 'Další systém',
   'library.loadingLetter': 'Načítání dalšího písmene…',
@@ -210,8 +209,7 @@ export const cs: Catalog = {
   'action.collapse': 'Sbalit',
   'action.moveUp': 'Přesunout nahoru',
   'action.moveDown': 'Přesunout dolů',
-  'action.previousTab': 'Předchozí karta',
-  'action.nextTab': 'Další karta',
+  'action.tabs': 'Karty',
   'action.rowActions': 'K tlačítkům řádku',
   'action.openInBrowser': 'Otevřít v prohlížeči',
   'value.on': 'Zapnuto',
@@ -531,6 +529,12 @@ export const cs: Catalog = {
   'bios.note.tos': 'Obraz Atari ST TOS',
   'bios.note.jaguarCd': 'Spouštěcí ROM Jaguar CD — nahrazuje vlastní ROM jádra',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Systémová ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafická ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — první polovina',
+  'bios.note.channelfPsu2': 'Channel F BIOS — druhá polovina',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — první polovina',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'Rozšiřující BIOS PC-8801',
@@ -715,6 +719,8 @@ export const cs: Catalog = {
   'saves.xemu':
     'Xemu používá jeden emulovaný pevný disk Xbox pro všechny hry, takže neexistuje soubor uložené pozice patřící pouze této hře.',
   'saves.xroar': 'XRoar nevytváří bateriové uložené pozice; synchronizují se pouze jeho stavy.',
+  'saves.n3dsNoTitleId':
+    '{emulator} ukládá pozice podle ID titulu 3DS. Soubor neobsahuje použitelné ID. DLC, systémové tituly a neoficiální hry .3dsx ho nemají.',
   'saves.shadps4NoData': 'RomMix nezjistil, kam shadPS4 ukládá data her.',
   'saves.shadps4NoSerial':
     'Tato hra neuvádí sériové číslo PS4, takže RomMix nepozná, která složka uložených pozic shadPS4 jí patří.',
@@ -1234,13 +1240,5 @@ export const cs: Catalog = {
   'error.savesNotFetched_few': 'Z RomM se nepodařilo stáhnout {count} uložené pozice.',
   'error.savesNotFetched_many': 'Z RomM se nepodařilo stáhnout {count} uložené pozice.',
   'error.savesNotSent_few': 'Do RomM se nepodařilo odeslat {count} uložené pozice.',
-  'error.savesNotSent_many': 'Do RomM se nepodařilo odeslat {count} uložené pozice.',
-  'bios.note.intvExec': 'Spouštěcí ROM Intellivision',
-  'bios.note.intvGrom': 'Grafická ROM Intellivision',
-  'bios.note.channelfPsu1': 'BIOS Channel F, první polovina',
-  'bios.note.channelfPsu2': 'BIOS Channel F, druhá polovina',
-  'bios.note.channelf2Psu1': 'BIOS Channel F II, první polovina',
-  'bios.note.o2rom': 'BIOS Odyssey 2',
-  'saves.n3dsNoTitleId':
-    '{emulator} ukládá pozice pod ID titulu 3DS a RomMix ho v tomto souboru s uloženými pozicemi nenašel. Stahovatelný obsah, systémové tituly a homebrew .3dsx ho nemají.'
+  'error.savesNotSent_many': 'Do RomM se nepodařilo odeslat {count} uložené pozice.'
 }

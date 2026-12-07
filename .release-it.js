@@ -30,7 +30,7 @@ export default {
       'npm run lint',
       'npm run typecheck',
       'npm test',
-      "python3 -m unittest discover -s src/main/input -p 'test_*.py'",
+      'go -C src/main/input/gamepad test ./...',
       "python3 -m unittest discover -s src/main/esde -p 'test_*.py'",
       'npm run test:app',
       // The one thing none of the above runs. `test:app` drives `out/` with a

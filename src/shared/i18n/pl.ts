@@ -170,8 +170,7 @@ export const pl: Catalog = {
   'library.view': 'Widok',
   'library.grid': 'Siatka',
   'library.headerReturn': 'Nagłówek / powrót',
-  'library.previousLetter': 'Poprzednia litera',
-  'library.nextLetter': 'Następna litera',
+  'library.letters': 'Litery',
   'library.previousPlatform': 'Poprzedni system',
   'library.nextPlatform': 'Następny system',
   'library.loadingLetter': 'Wczytywanie następnej litery…',
@@ -214,8 +213,7 @@ export const pl: Catalog = {
   'action.collapse': 'Zwiń',
   'action.moveUp': 'Przesuń w górę',
   'action.moveDown': 'Przesuń w dół',
-  'action.previousTab': 'Poprzednia karta',
-  'action.nextTab': 'Następna karta',
+  'action.tabs': 'Karty',
   'action.rowActions': 'Do przycisków wiersza',
   'action.openInBrowser': 'Otwórz w przeglądarce',
   'value.on': 'Włączone',
@@ -536,6 +534,12 @@ export const pl: Catalog = {
   'bios.note.tos': 'Obraz TOS Atari ST',
   'bios.note.jaguarCd': 'ROM rozruchowy Jaguar CD — zastępuje własny ROM rdzenia',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Systemowy ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Graficzny ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — pierwsza połowa',
+  'bios.note.channelfPsu2': 'Channel F BIOS — druga połowa',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — pierwsza połowa',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'BIOS rozszerzenia PC-8801',
@@ -720,6 +724,8 @@ export const pl: Catalog = {
   'saves.xemu':
     'Xemu używa jednego emulowanego dysku Xbox dla wszystkich gier, więc brak osobnego zapisu tej gry.',
   'saves.xroar': 'XRoar nie tworzy zapisów bateryjnych; synchronizowane są tylko stany.',
+  'saves.n3dsNoTitleId':
+    '{emulator} zapisuje gry według identyfikatora tytułu 3DS. W pliku nie ma odpowiedniego identyfikatora. Nie mają go dodatki DLC, tytuły systemowe ani gry homebrew .3dsx.',
   'saves.shadps4NoData': 'RomMix nie znalazł miejsca zapisów shadPS4.',
   'saves.shadps4NoSerial':
     'Gra nie podaje numeru seryjnego PS4, więc RomMix nie rozpozna jej folderu zapisów shadPS4.',
@@ -1237,13 +1243,5 @@ export const pl: Catalog = {
   'error.savesNotFetched_few': 'Nie udało się pobrać {count} zapisów z RomM.',
   'error.savesNotFetched_many': 'Nie udało się pobrać {count} zapisów z RomM.',
   'error.savesNotSent_few': 'Nie udało się wysłać {count} zapisów do RomM.',
-  'error.savesNotSent_many': 'Nie udało się wysłać {count} zapisów do RomM.',
-  'bios.note.intvExec': 'ROM wykonawczy Intellivision',
-  'bios.note.intvGrom': 'ROM graficzny Intellivision',
-  'bios.note.channelfPsu1': 'BIOS Channel F, pierwsza połowa',
-  'bios.note.channelfPsu2': 'BIOS Channel F, druga połowa',
-  'bios.note.channelf2Psu1': 'BIOS Channel F II, pierwsza połowa',
-  'bios.note.o2rom': 'BIOS Odyssey 2',
-  'saves.n3dsNoTitleId':
-    '{emulator} zapisuje stany gry pod identyfikatorem tytułu 3DS, a RomMix nie znalazł go w tym pliku z zapisami. Zawartość do pobrania, tytuły systemowe i homebrew .3dsx go nie mają.'
+  'error.savesNotSent_many': 'Nie udało się wysłać {count} zapisów do RomM.'
 }

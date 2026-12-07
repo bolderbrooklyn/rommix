@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright')
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
+const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1600, height: 900 } })
 const errors = []
 page.on('pageerror', (e) => errors.push(e.message))
 const frames = () =>
@@ -78,6 +78,12 @@ try {
   await page.goto(process.env.PREVIEW_URL ?? 'http://127.0.0.1:5273/')
   assert.match(await page.title(), /demo/i)
   await page.locator('.continue-card').waitFor()
+  const menuHint = page.locator('.hints > span').filter({ hasText: /Menu$/ })
+  const menuKeys = menuHint.locator('.hint__key')
+  await page.keyboard.press('ArrowRight')
+  await frames()
+  assert.equal(await menuHint.count(), 1)
+  assert.deepEqual(await menuKeys.allTextContents(), ['Esc', 'M'])
   const rows = page.locator('.overlay--menu .tools-menu .btn')
   for (let pad = 0; pad < 2; pad++) {
     await menu(pad)
@@ -119,8 +125,13 @@ try {
         await tap(9, pad)
         await screen(root)
       }
-      assert.match(await page.locator('.hints').innerText(), /Start\s*Menu/)
-      assert.match(await page.locator('.hints').innerText(), /B\s*Menu/)
+      await page.locator('.hints').waitFor()
+      assert.equal(await menuHint.count(), 1)
+      assert.deepEqual(await menuKeys.allTextContents(), ['B', 'X', 'Menu'])
+      if (root === 'systems' || root === 'library') {
+        assert.equal(await page.locator('.hints svg[aria-label="View"]').count(), 1)
+      }
+      assert.equal(await menuHint.locator('svg[aria-label="Menu"]').count(), 1)
       await tap(5, pad)
     }
   }
@@ -132,6 +143,16 @@ try {
     await menu(pad)
     await tap(0, pad)
     await screen('settings')
+    await page.locator('.hints').waitFor()
+    assert.deepEqual(await menuKeys.allTextContents(), ['X', 'Menu'])
+    assert.equal(
+      await page
+        .locator('.hints > span')
+        .filter({ hasText: /Back$/ })
+        .locator('.hint__key')
+        .textContent(),
+      'B'
+    )
     await page.locator('.tab[data-active=true][data-tab=general]').waitFor()
     assert.equal(await page.locator('.library-topbar').count(), 0)
     assert.equal(await page.locator('.tabs__bumper').count(), 2)

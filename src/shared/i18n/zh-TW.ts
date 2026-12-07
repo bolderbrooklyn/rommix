@@ -160,8 +160,7 @@ export const zhTW: Catalog = {
   'library.view': '檢視',
   'library.grid': '網格',
   'library.headerReturn': '頁首 / 返回',
-  'library.previousLetter': '上一個字母',
-  'library.nextLetter': '下一個字母',
+  'library.letters': '首字母',
   'library.previousPlatform': '上一個系統',
   'library.nextPlatform': '下一個系統',
   'library.loadingLetter': '正在載入下一個字母…',
@@ -204,8 +203,7 @@ export const zhTW: Catalog = {
   'action.collapse': '收合',
   'action.moveUp': '上移',
   'action.moveDown': '下移',
-  'action.previousTab': '上一個分頁',
-  'action.nextTab': '下一個分頁',
+  'action.tabs': '分頁',
   'action.rowActions': '前往列內按鈕',
   'action.openInBrowser': '在瀏覽器中開啟',
   'value.on': '開',
@@ -518,6 +516,12 @@ export const zhTW: Catalog = {
   'bios.note.tos': 'Atari ST TOS 映像',
   'bios.note.jaguarCd': 'Jaguar CD 啟動 ROM，取代核心內建版本',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — 系統 ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — 圖形 ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — 前半部',
+  'bios.note.channelfPsu2': 'Channel F BIOS — 後半部',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — 前半部',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 擴充 BIOS',
@@ -683,6 +687,8 @@ export const zhTW: Catalog = {
     'Flycast 所有 Dreamcast 遊戲共用 VMU 記憶卡，沒有此遊戲的獨立存檔。仍同步即時存檔。',
   'saves.xemu': 'Xemu 所有遊戲共用一個模擬 Xbox 硬碟，沒有此遊戲的獨立存檔。',
   'saves.xroar': 'XRoar 不寫入電池存檔，僅同步即時存檔。',
+  'saves.n3dsNoTitleId':
+    '{emulator} 依 3DS 遊戲 ID 儲存存檔。檔案中沒有可用於存檔的 ID。DLC、系統軟體和 .3dsx 自製軟體沒有這類 ID。',
   'saves.shadps4NoData': 'RomMix 未找到 shadPS4 的存檔位置。',
   'saves.shadps4NoSerial': '此遊戲沒有 PS4 序號，RomMix 無法確定對應的 shadPS4 存檔資料夾。',
   'setup.edenRoms': '在 Eden 的 File → Game Directories 中加入 RomMix 的 ROM 資料夾。',
@@ -1084,13 +1090,5 @@ export const zhTW: Catalog = {
   'host.flathubFailed':
     '無法新增 Flathub 遠端儲存庫。請手動執行：flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': '拒絕安裝可疑應用程式 ID：{appId}',
-  'host.flatpakFailed': '無法執行 flatpak：{reason}',
-  'bios.note.intvExec': 'Intellivision 執行 ROM',
-  'bios.note.intvGrom': 'Intellivision 圖形 ROM',
-  'bios.note.channelfPsu1': 'Channel F BIOS，前半部',
-  'bios.note.channelfPsu2': 'Channel F BIOS，後半部',
-  'bios.note.channelf2Psu1': 'Channel F II BIOS，前半部',
-  'bios.note.o2rom': 'Odyssey 2 BIOS',
-  'saves.n3dsNoTitleId':
-    '{emulator} 依 3DS 標題 ID 存檔，而 RomMix 在這個有存檔的檔案中沒有找到。可下載內容、系統標題和 .3dsx 自製軟體沒有標題 ID。'
+  'host.flatpakFailed': '無法執行 flatpak：{reason}'
 }

@@ -120,7 +120,12 @@ export function registerGameIpc(rommix: RomMixApp, handle: Handle): void {
   handle('game:playOnRomm', async (romId: number, player: RommPlayer): Promise<void> => {
     // Renderer input, narrowed rather than trusted: it decides which page opens.
     const kind: RommPlayer = player === 'stream' ? 'stream' : 'browser'
-    rommix.send('running:state', { running: true, romId, stage: null })
+    rommix.send('running:state', {
+      running: true,
+      romId,
+      stage: null,
+      playerHandlesStart: kind === 'browser'
+    })
     try {
       await rommix.player.play(romId, kind)
     } finally {

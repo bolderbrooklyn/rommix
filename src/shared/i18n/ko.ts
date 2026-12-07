@@ -164,8 +164,7 @@ export const ko: Catalog = {
   'library.view': '보기',
   'library.grid': '격자',
   'library.headerReturn': '머리글 / 돌아가기',
-  'library.previousLetter': '이전 글자',
-  'library.nextLetter': '다음 글자',
+  'library.letters': '첫 글자',
   'library.previousPlatform': '이전 시스템',
   'library.nextPlatform': '다음 시스템',
   'library.loadingLetter': '다음 글자 불러오는 중…',
@@ -208,8 +207,7 @@ export const ko: Catalog = {
   'action.collapse': '접기',
   'action.moveUp': '위로 이동',
   'action.moveDown': '아래로 이동',
-  'action.previousTab': '이전 탭',
-  'action.nextTab': '다음 탭',
+  'action.tabs': '탭',
   'action.rowActions': '행 버튼으로 이동',
   'action.openInBrowser': '브라우저에서 열기',
   'value.on': '켜짐',
@@ -527,6 +525,12 @@ export const ko: Catalog = {
   'bios.note.tos': 'Atari ST TOS 이미지',
   'bios.note.jaguarCd': 'Jaguar CD 부팅 ROM — 코어 내장 ROM 대체',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — 시스템 ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — 그래픽 ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — 전반부',
+  'bios.note.channelfPsu2': 'Channel F BIOS — 후반부',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — 전반부',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 확장 BIOS',
@@ -703,6 +707,8 @@ export const ko: Catalog = {
     'Flycast는 모든 Dreamcast 게임이 VMU를 공유하여 개별 저장 파일이 없습니다. 저장 상태는 동기화합니다.',
   'saves.xemu': 'Xemu는 모든 게임이 가상 Xbox 하드 디스크를 공유하여 개별 저장 파일이 없습니다.',
   'saves.xroar': 'XRoar는 배터리 저장 파일을 만들지 않아 저장 상태만 동기화합니다.',
+  'saves.n3dsNoTitleId':
+    '{emulator}에서 저장에 사용할 3DS 타이틀 ID를 파일에서 찾지 못했습니다. DLC, 시스템 타이틀 및 .3dsx 홈브류에는 해당 ID가 없습니다.',
   'saves.shadps4NoData': 'shadPS4의 저장 데이터 위치를 찾지 못했습니다.',
   'saves.shadps4NoSerial':
     'PS4 일련번호가 없어 shadPS4의 어떤 저장 폴더가 이 게임용인지 알 수 없습니다.',
@@ -1126,13 +1132,5 @@ export const ko: Catalog = {
   'host.flathubFailed':
     'Flathub 원격 저장소를 추가하지 못했습니다. 직접 실행하세요: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': '의심스러운 앱 ID 설치 거부: {appId}',
-  'host.flatpakFailed': 'flatpak을 실행할 수 없습니다: {reason}',
-  'bios.note.intvExec': 'Intellivision 이그제큐티브 ROM',
-  'bios.note.intvGrom': 'Intellivision 그래픽 ROM',
-  'bios.note.channelfPsu1': 'Channel F BIOS, 전반부',
-  'bios.note.channelfPsu2': 'Channel F BIOS, 후반부',
-  'bios.note.channelf2Psu1': 'Channel F II BIOS, 전반부',
-  'bios.note.o2rom': 'Odyssey 2 BIOS',
-  'saves.n3dsNoTitleId':
-    '{emulator}은(는) 3DS 타이틀 ID로 세이브를 저장하는데, RomMix가 세이브가 있는 이 파일에서 ID를 찾지 못했습니다. 다운로드 콘텐츠, 시스템 타이틀, .3dsx 홈브류에는 ID가 없습니다.'
+  'host.flatpakFailed': 'flatpak을 실행할 수 없습니다: {reason}'
 }

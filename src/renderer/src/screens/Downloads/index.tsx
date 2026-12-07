@@ -467,8 +467,7 @@ export function DownloadsScreen(): JSX.Element {
             key: 'A',
             label: tab === 'device' && grouped ? t('downloads.openExpand') : t('action.open')
           },
-          { key: 'LT', label: t('action.previousTab') },
-          { key: 'RT', label: t('action.nextTab') },
+          { key: 'LT', pairedKey: 'RT', label: t('action.tabs') },
           { key: 'B', label: t('action.back') }
         ]}
       />

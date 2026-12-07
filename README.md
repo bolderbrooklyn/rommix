@@ -36,7 +36,7 @@ More views, versions, collections and utility screenshots are in the [gallery](d
 Download an AppImage and `rommix-steam.sh` from the
 [releases page](https://github.com/divanikus/rommix-remix/releases), or build from source:
 
-Requires Node.js 24+, npm and Python 3. See [CONTRIBUTING.md](CONTRIBUTING.md) for development details.
+Requires Node.js 24+, npm and Go 1.22+ for the bundled controller helper. Python 3 is used for ES-DE enrichment. See [CONTRIBUTING.md](CONTRIBUTING.md) for development details.
 
 ```sh
 git clone --branch main https://github.com/divanikus/rommix-remix.git

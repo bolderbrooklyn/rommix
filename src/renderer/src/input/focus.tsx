@@ -13,7 +13,7 @@ import {
   type RefObject
 } from 'react'
 import { measure, rectOf, SAME_STEP_PX, type Measure, type Rect } from './geometry'
-import { gamepadPresent, useGamepad } from './gamepad'
+import { gamepadKind, gamepadLabel, gamepadPresent, useGamepad } from './gamepad'
 import { keyboardLabel, useKeyboard } from './keyboard'
 import { revealElement, scrollToEnd, shareScrollParent } from './scroll'
 import { playCue } from './sound'
@@ -860,7 +860,7 @@ export function FocusProvider({ children }: { children: ReactNode }): JSX.Elemen
   // Plugging a pad in is itself a statement of intent, and unplugging one
   // leaves a keyboard as the only thing left to press.
   useEffect(() => {
-    const connected = (): void => noteInput('gamepad')
+    const connected = (event: GamepadEvent): void => noteInput(gamepadKind(event.gamepad?.id))
     const disconnected = (): void => {
       if (!gamepadPresent()) noteInput('keyboard')
     }
@@ -987,7 +987,9 @@ export function useKeyLabel(): (key: string) => string {
   const { t } = useI18n()
   return useCallback(
     (key: string): string =>
-      inputKind === 'gamepad' ? key : (keyboardLabel(key.toUpperCase(), t) ?? key),
+      inputKind === 'keyboard'
+        ? (keyboardLabel(key.toUpperCase(), t) ?? key)
+        : gamepadLabel(key, inputKind),
     [inputKind, t]
   )
 }

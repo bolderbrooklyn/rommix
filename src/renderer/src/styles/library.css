@@ -713,10 +713,10 @@
   .platform-carousel > .platform-carousel__current {
     font-size: 17px;
   }
-  .platform-carousel .hint__key {
-    display: none;
+  .platform-carousel > .platform-carousel__previous {
+    grid-template-columns: auto minmax(0, 1fr);
   }
-  .platform-carousel > :is(.platform-carousel__previous, .platform-carousel__next) {
-    grid-template-columns: minmax(0, 1fr);
+  .platform-carousel > .platform-carousel__next {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }

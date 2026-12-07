@@ -9,7 +9,8 @@
  */
 
 import { useEffect, useState, type JSX } from 'react'
-import { ArtBackdrop, CoverArt, FocusButton, Overlay, Spinner } from './components'
+import { ArtBackdrop, CoverArt, Filled, FocusButton, Overlay, Spinner } from './components'
+import { ButtonLegend } from './icons'
 import { FocusLayer, useAction, useKeyLabel } from './input/focus'
 import { useApp, useI18n } from './state'
 
@@ -202,7 +203,11 @@ function RunningActions(): JSX.Element {
         {/* Once it has been forced and is still here, the first line is no
             longer true — it was not the asking that failed. */}
         <p className="muted">{t(forced ? 'app.couldNotClose' : 'app.notClosing')}</p>
-        <p className="muted">{t('app.holdToForce', { key: keyLabel('START') })}</p>
+        <p className="muted">
+          <Filled text={t('app.holdToForce')} name="key">
+            <ButtonLegend label={keyLabel('START')} />
+          </Filled>
+        </p>
         <div className="btn-row">
           <FocusButton icon="quit" variant="danger" action="force-close" onSelect={force}>
             {t('app.forceClose')}
@@ -219,7 +224,11 @@ function RunningActions(): JSX.Element {
 
   return (
     <>
-      <p className="muted">{t('app.holdToClose', { key: keyLabel('START') })}</p>
+      <p className="muted">
+        <Filled text={t('app.holdToClose')} name="key">
+          <ButtonLegend label={keyLabel('START')} />
+        </Filled>
+      </p>
       <div className="btn-row">
         {/* Not autofocused: the pad cannot reach it while a game is running, and
             a focused danger button nothing can press only looks armed. */}

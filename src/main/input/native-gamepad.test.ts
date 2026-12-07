@@ -81,7 +81,7 @@ test('helper timeout drops stale held input; shutdown is idempotent', (t) => {
   }
 })
 
-test('missing Python and a closed parent pipe degrade without an uncaught error', () => {
+test('missing helper and a closed parent pipe degrade without an uncaught error', () => {
   for (const stream of ['child', 'stdin'] as const) {
     const h = harness()
     try {

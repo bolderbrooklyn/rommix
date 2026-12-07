@@ -5,14 +5,14 @@ import type { NativeGamepads } from '../../shared/native-gamepad.ts'
 
 /** A fixed helper, optional and isolated from emulator processes and configuration. */
 export function startNativeGamepads(
-  script: string,
+  executable: string,
   publish: (state: NativeGamepads) => void,
   report: (message: string) => void
 ): { current: () => NativeGamepads; stop: () => void } {
   if (process.platform !== 'linux' || process.env.ROMMIX_NATIVE_GAMEPAD !== '1') {
     return { current: () => NO_NATIVE_GAMEPADS, stop: () => undefined }
   }
-  const child = spawn('python3', ['-I', '-u', script], { stdio: ['pipe', 'pipe', 'pipe'] })
+  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'pipe'] })
   return watchNativeGamepads(child, publish, report)
 }
 
@@ -84,7 +84,7 @@ export function watchNativeGamepads(
   child.stderr.resume()
   child.stdin.on('error', stop)
   child.on('error', () => {
-    report('native gamepad helper could not start (python3 required)')
+    report('native gamepad helper could not start')
     stop()
   })
   child.on('exit', () => {

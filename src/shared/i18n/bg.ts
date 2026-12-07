@@ -173,8 +173,7 @@ export const bg: Catalog = {
   'library.view': 'Изглед',
   'library.grid': 'Решетка',
   'library.headerReturn': 'Заглавна лента / връщане',
-  'library.previousLetter': 'Предишна буква',
-  'library.nextLetter': 'Следваща буква',
+  'library.letters': 'Букви',
   'library.previousPlatform': 'Предишна система',
   'library.nextPlatform': 'Следваща система',
   'library.loadingLetter': 'Зареждане на следващата буква…',
@@ -217,8 +216,7 @@ export const bg: Catalog = {
   'action.collapse': 'Свиване',
   'action.moveUp': 'Преместване нагоре',
   'action.moveDown': 'Преместване надолу',
-  'action.previousTab': 'Предишен раздел',
-  'action.nextTab': 'Следващ раздел',
+  'action.tabs': 'Раздели',
   'action.rowActions': 'Към бутоните на реда',
   'action.openInBrowser': 'Отваряне в браузър',
   'value.on': 'Вкл.',
@@ -539,6 +537,12 @@ export const bg: Catalog = {
   'bios.note.tos': 'Образ на Atari ST TOS',
   'bios.note.jaguarCd': 'Зареждащ ROM за Jaguar CD — заменя вградения в ядрото',
   'bios.note.colecovision': 'BIOS за ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — Системен ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Графичен ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — първа половина',
+  'bios.note.channelfPsu2': 'Channel F BIOS — втора половина',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — първа половина',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS за PC-FX',
   'bios.note.n88': 'BIOS за PC-8801',
   'bios.note.n88Ext': 'BIOS за разширението на PC-8801',
@@ -723,6 +727,8 @@ export const bg: Catalog = {
   'saves.xemu':
     'Xemu използва един емулиран твърд диск на Xbox за всички игри, затова няма отделен файл със запис за тази игра.',
   'saves.xroar': 'XRoar не създава записи в памет с батерия; синхронизират се само състоянията му.',
+  'saves.n3dsNoTitleId':
+    '{emulator} използва ID на заглавието за 3DS. Файлът няма подходящ ID за записите. DLC, системните приложения и любителските игри .3dsx нямат такъв.',
   'saves.shadps4NoData': 'RomMix не е открил къде shadPS4 съхранява записите си.',
   'saves.shadps4NoSerial':
     'Тази игра няма посочен сериен номер на PS4, затова RomMix не може да определи нейната папка със записи в shadPS4.',
@@ -1166,13 +1172,5 @@ export const bg: Catalog = {
     'Източникът Flathub не може да се добави. Добавете го ръчно: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId':
     'Отказано инсталиране на подозрителен идентификатор на приложение: {appId}',
-  'host.flatpakFailed': 'flatpak не може да се стартира: {reason}',
-  'bios.note.intvExec': 'ROM на изпълнителната програма на Intellivision',
-  'bios.note.intvGrom': 'ROM на графиката на Intellivision',
-  'bios.note.channelfPsu1': 'BIOS на Channel F, първа половина',
-  'bios.note.channelfPsu2': 'BIOS на Channel F, втора половина',
-  'bios.note.channelf2Psu1': 'BIOS на Channel F II, първа половина',
-  'bios.note.o2rom': 'BIOS на Odyssey 2',
-  'saves.n3dsNoTitleId':
-    '{emulator} съхранява записите по идентификатора на заглавието за 3DS, а RomMix не намери такъв в този файл със записи. Допълнителното съдържание, системните заглавия и .3dsx хоумбрю нямат такъв.'
+  'host.flatpakFailed': 'flatpak не може да се стартира: {reason}'
 }

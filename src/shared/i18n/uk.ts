@@ -165,8 +165,7 @@ export const uk: Catalog = {
   'library.view': 'Вигляд',
   'library.grid': 'Сітка',
   'library.headerReturn': 'Заголовок / повернення',
-  'library.previousLetter': 'Попередня літера',
-  'library.nextLetter': 'Наступна літера',
+  'library.letters': 'За літерами',
   'library.previousPlatform': 'Попередня система',
   'library.nextPlatform': 'Наступна система',
   'library.loadingLetter': 'Завантаження наступної літери…',
@@ -209,8 +208,7 @@ export const uk: Catalog = {
   'action.collapse': 'Згорнути',
   'action.moveUp': 'Вище',
   'action.moveDown': 'Нижче',
-  'action.previousTab': 'Попередня вкладка',
-  'action.nextTab': 'Наступна вкладка',
+  'action.tabs': 'Вкладки',
   'action.rowActions': 'До кнопок рядка',
   'action.openInBrowser': 'Відкрити в браузері',
   'value.on': 'Увімк.',
@@ -532,6 +530,12 @@ export const uk: Catalog = {
   'bios.note.tos': 'Образ TOS Atari ST',
   'bios.note.jaguarCd': 'Завантажувальна ROM Jaguar CD — замінює вбудовану в ядро',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — Системне ПЗП',
+  'bios.note.intvGrom': 'Intellivision GROM — Графічне ПЗП',
+  'bios.note.channelfPsu1': 'Channel F BIOS — перша половина',
+  'bios.note.channelfPsu2': 'Channel F BIOS — друга половина',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — перша половина',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS розширення PC-8801',
@@ -717,6 +721,8 @@ export const uk: Catalog = {
   'saves.xemu':
     'Xemu використовує один емульований жорсткий диск Xbox для всіх ігор, тому окремого збереження цієї гри немає.',
   'saves.xroar': "XRoar не записує збережень пам'яті з батарейкою; синхронізуються лише стани.",
+  'saves.n3dsNoTitleId':
+    '{emulator} зберігає дані за ID гри 3DS. У файлі немає придатного ID. Доповнення, системні програми та саморобні ігри .3dsx такого ID не мають.',
   'saves.shadps4NoData': 'RomMix не знайшов розташування збережень shadPS4.',
   'saves.shadps4NoSerial':
     'Для гри не вказано серійний номер PS4, тому RomMix не може визначити її теку збережень shadPS4.',
@@ -1238,13 +1244,5 @@ export const uk: Catalog = {
   'error.savesNotFetched_few': 'Не вдалося отримати {count} збереження з RomM.',
   'error.savesNotFetched_many': 'Не вдалося отримати {count} збережень із RomM.',
   'error.savesNotSent_few': 'Не вдалося надіслати {count} збереження в RomM.',
-  'error.savesNotSent_many': 'Не вдалося надіслати {count} збережень у RomM.',
-  'bios.note.intvExec': 'Виконавчий ROM Intellivision',
-  'bios.note.intvGrom': 'Графічний ROM Intellivision',
-  'bios.note.channelfPsu1': 'BIOS Channel F, перша половина',
-  'bios.note.channelfPsu2': 'BIOS Channel F, друга половина',
-  'bios.note.channelf2Psu1': 'BIOS Channel F II, перша половина',
-  'bios.note.o2rom': 'BIOS Odyssey 2',
-  'saves.n3dsNoTitleId':
-    '{emulator} зберігає збереження під ідентифікатором тайтла 3DS, і RomMix не знайшов його в цьому файлі зі збереженнями. Додатковий вміст, системні тайтли та хоумбрю .3dsx його не мають.'
+  'error.savesNotSent_many': 'Не вдалося надіслати {count} збережень у RomM.'
 }

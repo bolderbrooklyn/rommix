@@ -165,8 +165,7 @@ export const tr: Catalog = {
   'library.view': 'Görünüm',
   'library.grid': 'Izgara',
   'library.headerReturn': 'Başlık / geri',
-  'library.previousLetter': 'Önceki harf',
-  'library.nextLetter': 'Sonraki harf',
+  'library.letters': 'Harfler',
   'library.previousPlatform': 'Önceki sistem',
   'library.nextPlatform': 'Sonraki sistem',
   'library.loadingLetter': 'Sonraki harf yükleniyor…',
@@ -209,8 +208,7 @@ export const tr: Catalog = {
   'action.collapse': 'Daralt',
   'action.moveUp': 'Yukarı taşı',
   'action.moveDown': 'Aşağı taşı',
-  'action.previousTab': 'Önceki sekme',
-  'action.nextTab': 'Sonraki sekme',
+  'action.tabs': 'Sekmeler',
   'action.rowActions': 'Satır düğmelerine git',
   'action.openInBrowser': 'Tarayıcıda aç',
   'value.on': 'Açık',
@@ -530,6 +528,12 @@ export const tr: Catalog = {
   'bios.note.tos': 'Atari ST TOS imajı',
   'bios.note.jaguarCd': "Jaguar CD önyükleme ROM'u — çekirdeğin kendi ROM'unun yerini alır",
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Sistem ROM’u',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafik ROM’u',
+  'bios.note.channelfPsu1': 'Channel F BIOS — ilk yarı',
+  'bios.note.channelfPsu2': 'Channel F BIOS — ikinci yarı',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — ilk yarı',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': "PC-8801 genişletme BIOS'u",
@@ -714,6 +718,8 @@ export const tr: Catalog = {
   'saves.xemu':
     'Xemu tüm oyunlar için tek öykünülmüş Xbox sabit diski kullanır; bu oyuna özel kayıt dosyası yoktur.',
   'saves.xroar': 'XRoar pil destekli kayıt yazmaz; yalnızca durum kayıtları eşitlenir.',
+  'saves.n3dsNoTitleId':
+    '{emulator} kayıtları 3DS oyun kimliğine göre saklar. Dosyada uygun bir kimlik bulunamadı. DLC, sistem uygulamaları ve .3dsx homebrew oyunlarında bu kimlik yoktur.',
   'saves.shadps4NoData': 'RomMix, shadPS4 kayıt verilerinin yerini bulamadı.',
   'saves.shadps4NoSerial':
     'Bu oyunda PS4 seri numarası yok; RomMix hangi shadPS4 kayıt klasörünün ona ait olduğunu belirleyemiyor.',
@@ -1150,13 +1156,5 @@ export const tr: Catalog = {
   'host.flathubFailed':
     'Flathub deposu eklenemedi. Elle ekleyin: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': 'Şüpheli uygulama kimliğinin yüklenmesi reddediliyor: {appId}',
-  'host.flatpakFailed': 'flatpak çalıştırılamadı: {reason}',
-  'bios.note.intvExec': 'Intellivision yürütücü ROM',
-  'bios.note.intvGrom': 'Intellivision grafik ROM',
-  'bios.note.channelfPsu1': 'Channel F BIOS, ilk yarı',
-  'bios.note.channelfPsu2': 'Channel F BIOS, ikinci yarı',
-  'bios.note.channelf2Psu1': 'Channel F II BIOS, ilk yarı',
-  'bios.note.o2rom': 'Odyssey 2 BIOS',
-  'saves.n3dsNoTitleId':
-    '{emulator} kayıtları 3DS başlık kimliği altında tutar ve RomMix kayıtları olan bu dosyada hiçbirini bulamadı. İndirilebilir içeriklerde, sistem başlıklarında ve .3dsx homebrew’da bulunmaz.'
+  'host.flatpakFailed': 'flatpak çalıştırılamadı: {reason}'
 }

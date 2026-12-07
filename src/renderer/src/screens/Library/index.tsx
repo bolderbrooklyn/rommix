@@ -727,18 +727,16 @@ function LibraryContent({
             key: 'A',
             label: t('action.open')
           },
-          { key: 'Y', label: t('action.search') },
-          { key: 'SELECT', label: t('library.headerReturn') },
+          { key: 'Y', label: t('action.search'), compactIcon: 'search' },
+          { key: 'SELECT', label: t('library.headerReturn'), compactIcon: 'headerReturn' },
           ...(searchReady
             ? [
-                { key: 'LT', label: t('library.previousLetter') },
-                { key: 'RT', label: t('library.nextLetter') }
-              ]
-            : []),
-          ...(canCycle
-            ? [
-                { key: 'LB', label: t('library.previousPlatform') },
-                { key: 'RB', label: t('library.nextPlatform') }
+                {
+                  key: 'LT',
+                  pairedKey: 'RT',
+                  label: t('library.letters'),
+                  compactIcon: 'letters' as const
+                }
               ]
             : []),
           { key: 'B', label: t('action.back') }

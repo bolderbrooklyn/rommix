@@ -27,3 +27,33 @@ export function startHeld(pad: PadState): boolean {
   const down = (index: number): boolean => pad.buttons[index]?.pressed === true
   return down(9) || (pad.mapping !== 'standard' && down(7))
 }
+
+/** A departing player's hold must never carry over to the next player. */
+export class PlayerExitHold {
+  private owner: number | undefined
+  private since: number | undefined
+  private waitForRelease = false
+
+  readBrowser(pads: readonly (PadState | null)[], now: number): boolean {
+    // Keep the current owner if another controller fills a lower vacant slot.
+    const index =
+      this.owner !== undefined && pads[this.owner] ? this.owner : pads.findIndex(Boolean)
+    const first = pads[index]
+    return this.read(first ? index : undefined, !!first && startHeld(first), now)
+  }
+
+  read(owner: number | undefined, down: boolean, now: number): boolean {
+    if (owner !== this.owner) {
+      this.waitForRelease = this.owner !== undefined && down
+      this.owner = owner
+      this.since = undefined
+    }
+    if (!down) {
+      this.waitForRelease = false
+      this.since = undefined
+    }
+    if (owner === undefined || !down || this.waitForRelease) return false
+    this.since ??= now
+    return now - this.since >= LEAVE_HOLD_MS
+  }
+}

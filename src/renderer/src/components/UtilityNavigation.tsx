@@ -1,6 +1,6 @@
 import type { JSX, Ref } from 'react'
 import { FocusZone, useAction, useFocusable, useFocusContext, useKeyLabel } from '../input/focus'
-import { Icon } from '../icons'
+import { ButtonLegend, Icon } from '../icons'
 import { useApp, useI18n, type Route } from '../state'
 import { FocusButton } from './controls'
 
@@ -38,7 +38,7 @@ export function UtilityNavigation({
       <header className="utility-topbar app-header">
         <FocusButton icon="back" variant="ghost" action="utility-back" onSelect={onBack}>
           <span className="hint__key" aria-hidden="true">
-            {keyLabel('B')}
+            <ButtonLegend label={keyLabel('B')} />
           </span>
           <span className="utility-back-label">{t('action.back')}</span>
         </FocusButton>

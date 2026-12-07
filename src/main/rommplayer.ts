@@ -333,7 +333,11 @@ export class RommPlayerWindow {
 
     window.webContents.on('did-finish-load', () => {
       rescale()
-      window.webContents.send('player:hint', t('player.howToLeave'))
+      const hint = t('player.howToLeave')
+      window.webContents.send(
+        'player:hint',
+        player === 'browser' ? hint.replace('Start / Options', 'Start / Options (P1)') : hint
+      )
     })
     /**
      * Escape held, and acted on the moment the hold is long enough.

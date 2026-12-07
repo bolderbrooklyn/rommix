@@ -1,4 +1,4 @@
-import { LEAVE_HOLD_MS } from '@shared/hold'
+import { PlayerExitHold } from '@shared/hold'
 import type { NativeGamepads, NativePad } from '@shared/native-gamepad'
 
 const START = 9
@@ -6,7 +6,7 @@ const GUIDE = 16
 
 function used(pad: NativePad): boolean {
   return (
-    pad.buttons.some((down, button) => down && button !== START && button !== GUIDE) ||
+    pad.buttons.some((down, button) => down && button !== GUIDE) ||
     pad.axes.some((axis) => Math.abs(axis) > 0.55)
   )
 }
@@ -18,14 +18,14 @@ function used(pad: NativePad): boolean {
  */
 export class PlayerNativeInput {
   private order: number[] = []
-  private startSince = new Map<number, number>()
+  private hold = new PlayerExitHold()
   private released = false
   private last = -Infinity
 
   pause(): void {
     this.released = false
     this.last = -Infinity
-    this.startSince.clear()
+    this.hold = new PlayerExitHold()
   }
 
   read(state: NativeGamepads, now = performance.now()): { state: NativeGamepads; exit: boolean } {
@@ -41,22 +41,18 @@ export class PlayerNativeInput {
       if (!this.released) return { state: { available: true, pads: [] }, exit: false }
     }
 
-    const byIndex = new Map(state.pads.map((pad) => [pad.index, pad]))
+    const visible = state.pads.filter((pad) => !pad.playerHidden)
+    const byIndex = new Map(visible.map((pad) => [pad.index, pad]))
     this.order = this.order.filter((index) => byIndex.has(index))
-    for (const pad of state.pads) {
+    for (const pad of visible) {
       if (used(pad) && !this.order.includes(pad.index)) this.order.push(pad.index)
     }
     const pads = this.order.flatMap((index) => byIndex.get(index) ?? [])
 
-    let exit = false
-    const held = new Map<number, number>()
-    for (const pad of state.pads) {
-      if (!pad.buttons[START]) continue
-      const since = this.startSince.get(pad.index) ?? now
-      held.set(pad.index, since)
-      if (now - since >= LEAVE_HOLD_MS) exit = true
-    }
-    this.startSince = held
+    // The first remaining player owns exit. Other players still send Start
+    // to the game, including when they hold it through a disconnect.
+    const first = pads[0]
+    const exit = this.hold.read(first?.index, first?.buttons[START] === true, now)
     // Availability describes the input source. It may have no active pads yet.
     return { state: { available: true, pads }, exit }
   }

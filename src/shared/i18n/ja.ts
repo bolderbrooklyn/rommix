@@ -168,8 +168,7 @@ export const ja: Catalog = {
   'library.view': '表示',
   'library.grid': 'グリッド',
   'library.headerReturn': 'ヘッダー / 戻る',
-  'library.previousLetter': '前の文字',
-  'library.nextLetter': '次の文字',
+  'library.letters': '頭文字',
   'library.previousPlatform': '前のシステム',
   'library.nextPlatform': '次のシステム',
   'library.loadingLetter': '次の文字を読み込み中…',
@@ -212,8 +211,7 @@ export const ja: Catalog = {
   'action.collapse': '折りたたむ',
   'action.moveUp': '上へ移動',
   'action.moveDown': '下へ移動',
-  'action.previousTab': '前のタブ',
-  'action.nextTab': '次のタブ',
+  'action.tabs': 'タブ',
   'action.rowActions': '行のボタンへ',
   'action.openInBrowser': 'ブラウザーで開く',
   'value.on': 'オン',
@@ -533,6 +531,12 @@ export const ja: Catalog = {
   'bios.note.tos': 'Atari ST TOS イメージ',
   'bios.note.jaguarCd': 'Jaguar CD 起動 ROM — コア内蔵版を置換',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — システム ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — グラフィック ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — 前半',
+  'bios.note.channelfPsu2': 'Channel F BIOS — 後半',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — 前半',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 拡張 BIOS',
@@ -712,6 +716,8 @@ export const ja: Catalog = {
   'saves.xemu':
     'Xemu は全ゲームで仮想 Xbox ハードディスクを共有するため、このゲーム専用のセーブはありません。',
   'saves.xroar': 'XRoar はバッテリーバックアップのセーブを作らず、ステートのみ同期します。',
+  'saves.n3dsNoTitleId':
+    '{emulator} は 3DS のタイトル ID ごとにセーブデータを保存します。このファイルに使用可能な ID がありません。DLC、システムタイトル、.3dsx の自作ソフトには該当する ID がありません。',
   'saves.shadps4NoData': 'shadPS4 のセーブ保存先が見つかりません。',
   'saves.shadps4NoSerial':
     'PS4 シリアルがなく、shadPS4 のどのセーブフォルダーがこのゲーム用か判別できません。',
@@ -1144,13 +1150,5 @@ export const ja: Catalog = {
   'host.flathubFailed':
     'Flathub リモートを追加できません。手動で実行してください: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': '不審なアプリ ID のインストールを拒否しました: {appId}',
-  'host.flatpakFailed': 'flatpak を実行できません: {reason}',
-  'bios.note.intvExec': 'Intellivision エグゼクティブ ROM',
-  'bios.note.intvGrom': 'Intellivision グラフィックス ROM',
-  'bios.note.channelfPsu1': 'Channel F BIOS（前半）',
-  'bios.note.channelfPsu2': 'Channel F BIOS（後半）',
-  'bios.note.channelf2Psu1': 'Channel F II BIOS（前半）',
-  'bios.note.o2rom': 'Odyssey 2 BIOS',
-  'saves.n3dsNoTitleId':
-    '{emulator} は 3DS のタイトル ID でセーブを保存しますが、RomMix はセーブのあるこのファイルから ID を見つけられませんでした。追加コンテンツ、システムタイトル、.3dsx の自作ソフトには ID がありません。'
+  'host.flatpakFailed': 'flatpak を実行できません: {reason}'
 }

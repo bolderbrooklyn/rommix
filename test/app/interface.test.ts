@@ -579,6 +579,66 @@ describe('driving it with a controller', () => {
     await pad.unplug()
   })
 
+  test('DualSense hints follow the physical pad even beside a Steam virtual pad', async () => {
+    await app.goTo('home')
+    const pad = await app.plugInPad()
+    const labels = `[...document.querySelectorAll('.hints .hint__key')].map(el => el.textContent)`
+    try {
+      await app.read(`(() => {
+        const virtual = window.__rommixPad
+        navigator.getGamepads = () => [virtual, { ...virtual, index: 1, id: 'DualSense Wireless Controller' }]
+        return true
+      })()`)
+      await pad.tap(DPAD_RIGHT)
+      await app.waitFor(`${labels}.includes('Options')`, 'PlayStation hints')
+      assert.deepEqual(await app.read<string[]>(labels), ['×', '△', '○', '□', 'Options'])
+      assert.equal(
+        await app.read<number>(
+          `document.querySelectorAll('.hints > span:last-child .hint__key').length`
+        ),
+        3
+      )
+      const icons = `[...document.querySelectorAll('.hints .button-symbol')]`
+      const sizes = await app.read<number[]>(`${icons}.map(svg => {
+        const bounds = svg.getBoundingClientRect()
+        const chip = svg.parentElement.getBoundingClientRect()
+        return bounds.width === bounds.height ? bounds.width / Math.min(chip.width, chip.height) : 0
+      })`)
+      assert.equal(sizes.length, 5)
+      assert.ok(sizes.every((size) => size > 0.65 && size < 0.85))
+      await pad.tap(5)
+      await app.waitFor(
+        `document.querySelector('.hints svg[aria-label="Create"]')`,
+        'Create on the Systems screen'
+      )
+      assert.deepEqual(
+        await app.read<string[]>(`${icons}.map(svg => svg.getAttribute('aria-label'))`),
+        ['×', 'Create', '○', '□', 'Options']
+      )
+      await pad.tap(4)
+      await app.waitFor(`document.querySelector('[data-screen="home"] .hints')`, 'back to Home')
+      await pad.tap(2)
+      await app.waitFor(
+        `document.querySelector('.overlay [data-action="open-settings"]')`,
+        'Square to open the menu'
+      )
+      await pad.tap(1)
+      await app.waitFor(`!document.querySelector('.overlay')`, 'Circle to go back')
+      await app.read(
+        '(() => { navigator.getGamepads = () => [window.__rommixPad]; return true })()'
+      )
+      await pad.tap(14)
+      await app.waitFor(`${labels}.includes('Menu')`, 'Xbox hints')
+      assert.deepEqual(await app.read<string[]>(labels), ['A', 'Y', 'B', 'X', 'Menu'])
+      assert.deepEqual(
+        await app.read<string[]>(`${icons}.map(svg => svg.getAttribute('aria-label'))`),
+        ['Menu']
+      )
+    } finally {
+      await pad.unplug()
+    }
+  })
+
   test('a held direction repeats, and a tap does not', async () => {
     // The repeat is the pad's alone: a keyboard's comes from the operating
     // system, and the driver sends one event per press. Without it, crossing a
@@ -982,16 +1042,35 @@ describe('putting a game on a shelf', () => {
   })
 })
 
-/**
- * RomM's own players, offered beside Play.
- *
- * One button whichever of the two the server offers, and a question only where
- * it offers both. The dialog is as far as this goes: pressing either answer
- * opens RomM's page in a separate window, which is `RommPlayerWindow`'s to
- * test, not the game screen's.
- */
+/** Remix keeps both RomM players in the same menu as the local runners. */
 describe('playing a game on RomM instead', () => {
   after(() => server.offerPlayers({ browser: false, stream: false }))
+
+  test('both players share one launch menu and Back restores focus', async () => {
+    server.offerPlayers({ browser: true, stream: true })
+    await app.openGame(server.roms.find((one) => one.id === 2)!)
+    await app.waitFor(
+      `document.querySelector('[data-action="run-with"]')`,
+      'the launch menu button'
+    )
+    assert.equal(
+      await app.read<number>(
+        `document.querySelectorAll('[data-action="play-on-romm"], [data-action="stream-from-romm"]').length`
+      ),
+      0
+    )
+    await app.choose('[data-action="run-with"]')
+    await app.waitFor(
+      `document.querySelector('.launch-menu [data-action="play-on-romm"]')?.dataset.focused === 'true'` +
+        ` && !!document.querySelector('.launch-menu [data-action="stream-from-romm"]')`,
+      'both players offered, the browser one first'
+    )
+    await app.press('Escape')
+    await app.waitFor(
+      `!document.querySelector('.launch-menu') && document.querySelector('[data-action="run-with"][data-focused="true"]')`,
+      'the menu to close and return focus'
+    )
+  })
 })
 
 describe('saying how far through a game you are', () => {

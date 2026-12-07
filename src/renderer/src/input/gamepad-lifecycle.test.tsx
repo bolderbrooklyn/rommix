@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import type { RomMixBridge } from '@shared/api'
+import type { RomMixBridge, RunningState } from '@shared/api'
 import type { NativeGamepads } from '@shared/native-gamepad'
 import { installDom } from '../test/dom.ts'
 
@@ -24,7 +24,7 @@ function pad(pressed: number[] = [], index = 0): Gamepad {
 function harness(): {
   tick: (pressed?: number[]) => void
   focus: (value: boolean) => void
-  suspend: (value: boolean) => void
+  suspend: (value: boolean, playerHandlesStart?: boolean) => void
   native: (state: NativeGamepads) => void
   actions: string[]
 } {
@@ -32,6 +32,7 @@ function harness(): {
   let pads: Gamepad[] = []
   let focused = true
   let suspended = false
+  let running: ((state: RunningState) => void) | null = null
   let listener: ((state: NativeGamepads) => void) | null = null
   const actions: string[] = []
   Object.defineProperty(globalThis, 'requestAnimationFrame', {
@@ -48,6 +49,14 @@ function harness(): {
   Object.defineProperty(dom.navigator, 'getGamepads', { configurable: true, value: () => pads })
   dom.document.hasFocus = () => focused
   const bridge = {
+    running: {
+      onState: (next: (state: RunningState) => void) => {
+        running = next
+        return () => {
+          running = null
+        }
+      }
+    },
     nativeGamepads: {
       current: async () => ({ available: false, pads: [] }),
       onState: (next: (state: NativeGamepads) => void) => {
@@ -88,7 +97,8 @@ function harness(): {
     focus: (value) => {
       focused = value
     },
-    suspend: (value) => {
+    suspend: (value, playerHandlesStart) => {
+      running?.({ running: value, romId: null, playerHandlesStart })
       suspended = value
       act(() => root.render(<Probe />))
     },
@@ -185,4 +195,24 @@ test('native stale state expires instead of holding a button forever', () => {
   )
   assert.equal(nativeGamepads(500)?.[0].buttons[0].pressed, true)
   assert.equal(nativeGamepads(1101), null)
+})
+
+test('the background overlay leaves Start to EmulatorJS but still closes other emulators', (t) => {
+  let now = 100
+  t.mock.method(performance, 'now', () => now)
+  const h = harness()
+  h.tick()
+  h.suspend(true, true)
+  h.tick([9])
+  now += 1600
+  h.tick([9])
+  assert.deepEqual(h.actions, [])
+  h.suspend(false)
+  h.tick([9])
+  h.tick()
+  h.suspend(true)
+  h.tick([9])
+  now += 1600
+  h.tick([9])
+  assert.deepEqual(h.actions, ['menu'])
 })

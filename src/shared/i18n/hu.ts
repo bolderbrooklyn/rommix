@@ -171,8 +171,7 @@ export const hu: Catalog = {
   'library.view': 'Nézet',
   'library.grid': 'Rács',
   'library.headerReturn': 'Fejléc / vissza',
-  'library.previousLetter': 'Előző betű',
-  'library.nextLetter': 'Következő betű',
+  'library.letters': 'Betűk',
   'library.previousPlatform': 'Előző rendszer',
   'library.nextPlatform': 'Következő rendszer',
   'library.loadingLetter': 'Következő betű betöltése…',
@@ -215,8 +214,7 @@ export const hu: Catalog = {
   'action.collapse': 'Összecsukás',
   'action.moveUp': 'Feljebb',
   'action.moveDown': 'Lejjebb',
-  'action.previousTab': 'Előző lap',
-  'action.nextTab': 'Következő lap',
+  'action.tabs': 'Lapok',
   'action.rowActions': 'A sor gombjaihoz',
   'action.openInBrowser': 'Megnyitás böngészőben',
   'value.on': 'Be',
@@ -538,6 +536,12 @@ export const hu: Catalog = {
   'bios.note.tos': 'Atari ST TOS-lemezkép',
   'bios.note.jaguarCd': 'Jaguar CD rendszerindító ROM — a mag sajátját helyettesíti',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Rendszer-ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafikus ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — első fele',
+  'bios.note.channelfPsu2': 'Channel F BIOS — második fele',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — első fele',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 bővítő BIOS',
@@ -723,6 +727,8 @@ export const hu: Catalog = {
   'saves.xemu':
     'A Xemu minden játékhoz egy közös emulált Xbox-merevlemezt használ, így nincs ehhez a játékhoz tartozó külön mentés.',
   'saves.xroar': 'A XRoar nem ír elemes mentéseket; csak az állapotmentései szinkronizálódnak.',
+  'saves.n3dsNoTitleId':
+    'A(z) {emulator} a 3DS-cím azonosítója alapján ment. A fájlban nincs használható azonosító. A DLC-k, a rendszercímek és a .3dsx házi fejlesztésű játékok nem rendelkeznek ilyennel.',
   'saves.shadps4NoData': 'A RomMix nem találta a shadPS4 mentéseinek helyét.',
   'saves.shadps4NoSerial':
     'A játékhoz nincs PS4-sorozatszám, így a RomMix nem tudja azonosítani a shadPS4 hozzá tartozó mentésmappáját.',
@@ -1163,13 +1169,5 @@ export const hu: Catalog = {
   'host.flathubFailed':
     'A Flathub tároló nem adható hozzá. Add hozzá kézzel: flatpak remote-add --user --if-not-exists {remote} {repo}',
   'host.suspiciousAppId': 'Gyanús alkalmazásazonosító telepítése elutasítva: {appId}',
-  'host.flatpakFailed': 'A flatpak nem indítható: {reason}',
-  'bios.note.intvExec': 'Intellivision executive ROM',
-  'bios.note.intvGrom': 'Intellivision grafikus ROM',
-  'bios.note.channelfPsu1': 'Channel F BIOS, első fele',
-  'bios.note.channelfPsu2': 'Channel F BIOS, második fele',
-  'bios.note.channelf2Psu1': 'Channel F II BIOS, első fele',
-  'bios.note.o2rom': 'Odyssey 2 BIOS',
-  'saves.n3dsNoTitleId':
-    'Az {emulator} a mentéseket a 3DS címazonosító alatt tárolja, és a RomMix nem talált ilyet ebben a mentéseket tartalmazó fájlban. A letölthető tartalomnak, a rendszercímeknek és a .3dsx homebrew-knak nincs.'
+  'host.flatpakFailed': 'A flatpak nem indítható: {reason}'
 }
