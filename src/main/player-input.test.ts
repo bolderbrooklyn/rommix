@@ -27,7 +27,7 @@ test('the first controller used in the player gets the first slot, ahead of idle
   assert.deepEqual(input.read(state(idle, pad(3)), 500).state.pads, [pad(3), idle])
 })
 
-test('Start hold exits from the same controller, including one not assigned to the game', () => {
+test('Start hold exits from the same controller, independently of player order', () => {
   const input = new PlayerNativeInput()
   input.read(state(pad(0), pad(3)), 0)
   for (const t of [200, 500, 800, 1100]) {
@@ -38,6 +38,24 @@ test('Start hold exits from the same controller, including one not assigned to t
   }
   const held = input.read(state(pad(0), pad(3, 9)), 2900)
   assert.equal(held.exit, true)
-  assert.deepEqual(held.state.pads, [])
+  assert.deepEqual(held.state.pads, [pad(0), pad(3, 9)])
   assert.equal(input.read(state(pad(0), pad(3, 9)), 4000).exit, false)
+})
+
+test('Start joins in either order without seating a Steam-managed physical copy', () => {
+  for (const [first, second] of [
+    [2, 3],
+    [3, 2]
+  ]) {
+    const input = new PlayerNativeInput()
+    const frame = (active?: number) => {
+      const read = (index: number) => (index === active ? pad(index, 9) : pad(index))
+      return state(pad(0), { ...read(2), index: 1, playerHidden: true }, read(2), read(3))
+    }
+    input.read(frame(), 0)
+    assert.deepEqual(input.read(frame(first), 100).state.pads, [pad(first, 9)])
+    input.read(frame(), 200)
+    assert.deepEqual(input.read(frame(second), 300).state.pads, [pad(first), pad(second, 9)])
+    assert.deepEqual(input.read(state(pad(1, 0)), 400).state.pads, [pad(1, 0)])
+  }
 })

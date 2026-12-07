@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"syscall"
 	"testing"
 	"time"
@@ -218,5 +219,38 @@ func TestHeartbeatAndParentEOF(t *testing.T) {
 	case <-done:
 	case <-time.After(time.Second):
 		t.Fatal("still running after EOF")
+	}
+}
+
+func TestSteamPlayerDevices(t *testing.T) {
+	t.Setenv("SDL_GAMECONTROLLER_IGNORE_DEVICES", "0x045e/0x028e,0x054C/0x0CE6")
+	r := fixture(t)
+	for i, ids := range [][2]string{{"054c", "0ce6"}, {"054c", "09cc"}, {"28de", "11ff"}, {"28de", "11ff"}} {
+		node := "event" + strconv.Itoa(i)
+		addNode(t, r, node, gamepadBits, true)
+		for j, field := range []string{"vendor", "product"} {
+			if err := os.WriteFile(filepath.Join(r.sysfs, node, "device/id", field), []byte(ids[j]), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r.scan()
+		got := r.snapshot(sample)
+		if len(got.Pads) != i+1 || got.Pads[0].PlayerHidden != (i >= 2) {
+			t.Fatal(got)
+		}
+		for _, p := range got.Pads[1:] {
+			if p.PlayerHidden {
+				t.Fatal(p)
+			}
+		}
+	}
+	for _, node := range []string{"event2", "event3"} {
+		if err := os.Rename(filepath.Join(r.sysfs, node), filepath.Join(r.sysfs, "gone-"+node)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.scan()
+	if r.snapshot(sample).Pads[0].PlayerHidden {
+		t.Fatal("physical pad still hidden without Steam devices")
 	}
 }

@@ -5,6 +5,7 @@ export interface NativePad {
   buttons: boolean[]
   axes: number[]
   triggers?: number[]
+  playerHidden?: boolean
 }
 
 export interface NativeGamepads {
@@ -25,6 +26,7 @@ export function parseNativeGamepads(value: unknown): NativeGamepads | null {
     if (!pad || !Number.isSafeInteger(pad.index) || pad.index < 0 || indices.has(pad.index))
       return null
     indices.add(pad.index)
+    if (pad.playerHidden !== undefined && typeof pad.playerHidden !== 'boolean') return null
     if (typeof pad.name !== 'string' || pad.name.length > 200) return null
     if (!Array.isArray(pad.buttons) || pad.buttons.length !== 17) return null
     if (!pad.buttons.every((button) => typeof button === 'boolean')) return null

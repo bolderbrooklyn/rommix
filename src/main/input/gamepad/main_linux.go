@@ -4,6 +4,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -18,11 +19,12 @@ import (
 )
 
 type pad struct {
-	Index    int        `json:"index"`
-	Name     string     `json:"name"`
-	Buttons  [17]bool   `json:"buttons"`
-	Axes     [4]float64 `json:"axes"`
-	Triggers [2]float64 `json:"triggers"`
+	PlayerHidden bool       `json:"playerHidden,omitempty"`
+	Index        int        `json:"index"`
+	Name         string     `json:"name"`
+	Buttons      [17]bool   `json:"buttons"`
+	Axes         [4]float64 `json:"axes"`
+	Triggers     [2]float64 `json:"triggers"`
 }
 
 type frame struct {
@@ -31,11 +33,12 @@ type frame struct {
 }
 
 type device struct {
-	node   string
-	file   *os.File
-	index  int
-	name   string
-	vendor uint16
+	node           string
+	file           *os.File
+	index          int
+	name           string
+	vendor         uint16
+	steam, ignored bool
 }
 
 // EVIOCGKEY and EVIOCGABS use the asm-generic read layout on amd64 and arm64.
@@ -139,6 +142,21 @@ func hasGamepad(bits string) (bool, error) {
 	return found, nil
 }
 
+// Steam exports the physical devices it handles as SDL vendor/product pairs.
+// Keep them in menu snapshots for controller-specific legends.
+func playerDevices(vendor, product uint16, ignored string) (steam, hidden bool) {
+	if vendor == 0x28de && product == 0x11ff {
+		return true, false
+	}
+	pair := fmt.Sprintf("0x%04x/0x%04x", vendor, product)
+	for _, entry := range strings.Split(ignored, ",") {
+		if strings.EqualFold(strings.TrimSpace(entry), pair) {
+			return false, true
+		}
+	}
+	return false, false
+}
+
 func (r *reader) open(node, base string) (device, error) {
 	name, err := os.ReadFile(filepath.Join(base, "name"))
 	if err != nil {
@@ -163,7 +181,12 @@ func (r *reader) open(node, base string) (device, error) {
 			label = label[:len(label)-1]
 		}
 	}
-	d := device{node, file, r.next, label, uint16(id)}
+	d := device{node: node, file: file, index: r.next, name: label, vendor: uint16(id)}
+	if product, err := os.ReadFile(filepath.Join(base, "id/product")); err == nil {
+		if pid, err := strconv.ParseUint(strings.TrimSpace(string(product)), 16, 16); err == nil {
+			d.steam, d.ignored = playerDevices(d.vendor, uint16(pid), os.Getenv("SDL_GAMECONTROLLER_IGNORE_DEVICES"))
+		}
+	}
 	r.next++
 	return d, nil
 }
@@ -236,6 +259,12 @@ func (r *reader) snapshot(read func(device) (pad, error)) frame {
 	r.devices = live
 	if !r.complete || len(pads) == 0 || len(pads) > 32 {
 		return frame{Pads: []pad{}}
+	}
+	// A standalone launch or loss of the virtual devices restores physical input.
+	if slices.ContainsFunc(live, func(d device) bool { return d.steam }) {
+		for i, d := range live {
+			pads[i].PlayerHidden = d.ignored
+		}
 	}
 	return frame{true, pads}
 }

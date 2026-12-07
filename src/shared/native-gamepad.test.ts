@@ -15,6 +15,7 @@ test('native snapshots validate complete frames and unavailable state', () => {
     { available: false, pads: [pad] },
     { available: true, pads: [pad, pad] },
     ...[
+      { playerHidden: 'false' },
       { axes: [NaN, 0] },
       { axes: [2, 0] },
       { index: -1 },

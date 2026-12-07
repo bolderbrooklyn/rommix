@@ -23,7 +23,20 @@ test('the player receives native buttons and can return to Chromium input', () =
   const frames: ((now: number) => void)[] = []
   const events: [string, number][] = []
   const navigator = { getGamepads: () => chromium }
+  const controls = {
+    0: { 3: { value: 13, value2: 'START' }, 4: { value2: 0 }, 24: { value2: 'BUTTON_1' } },
+    1: {},
+    2: { 0: { value2: 'BUTTON_4' } },
+    3: { 1: { value: 32 } }
+  }
+  const emulator = {
+    started: true,
+    controls,
+    gamepadSelection: ['', '', '', ''],
+    gamepad: undefined as { gamepads: { index: number }[] } | undefined
+  }
   const globals = {
+    EJS_emulator: undefined as typeof emulator | undefined,
     navigator,
     rommixPlayerPads: { read: () => snapshot },
     requestAnimationFrame: (callback: (now: number) => void) => frames.push(callback),
@@ -72,6 +85,28 @@ test('the player receives native buttons and can return to Chromium input', () =
       ['gamepaddisconnected', 1],
       ['gamepadconnected', 0]
     ])
+
+    Object.defineProperty(globalThis, 'EJS_emulator', { value: emulator, configurable: true })
+    snapshot = [pad(41)]
+    frames.shift()!(4)
+    assert.deepEqual(navigator.getGamepads(), []) // handler constructor
+    emulator.gamepad = { gamepads: [{ index: 0 }] }
+    const join = pad(68)
+    join.buttons[9] = true
+    snapshot = [pad(41), join]
+    frames.shift()!(5)
+    assert.equal(navigator.getGamepads()[1].buttons[9].pressed, false)
+    assert.deepEqual(controls[1], { 3: { value2: 'START' }, 4: { value2: 0 } })
+    assert.deepEqual(controls[2], { 0: { value2: 'BUTTON_4' } })
+    assert.deepEqual(controls[3], { 1: { value: 32 } })
+    emulator.gamepad.gamepads.push({ index: 1 })
+    // Even a tap released before the second poll produces one down edge.
+    snapshot = [pad(41), pad(68)]
+    controls[1] = {}
+    frames.shift()!(6)
+    assert.equal(navigator.getGamepads()[1].buttons[9].pressed, true)
+    assert.equal(navigator.getGamepads()[1].buttons[9].pressed, false)
+    assert.deepEqual(controls[1], {}) // user cleared the controls
   } finally {
     for (const [key, descriptor] of old) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)

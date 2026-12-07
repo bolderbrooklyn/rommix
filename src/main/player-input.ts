@@ -6,7 +6,7 @@ const GUIDE = 16
 
 function used(pad: NativePad): boolean {
   return (
-    pad.buttons.some((down, button) => down && button !== START && button !== GUIDE) ||
+    pad.buttons.some((down, button) => down && button !== GUIDE) ||
     pad.axes.some((axis) => Math.abs(axis) > 0.55)
   )
 }
@@ -41,9 +41,10 @@ export class PlayerNativeInput {
       if (!this.released) return { state: { available: true, pads: [] }, exit: false }
     }
 
-    const byIndex = new Map(state.pads.map((pad) => [pad.index, pad]))
+    const visible = state.pads.filter((pad) => !pad.playerHidden)
+    const byIndex = new Map(visible.map((pad) => [pad.index, pad]))
     this.order = this.order.filter((index) => byIndex.has(index))
-    for (const pad of state.pads) {
+    for (const pad of visible) {
       if (used(pad) && !this.order.includes(pad.index)) this.order.push(pad.index)
     }
     const pads = this.order.flatMap((index) => byIndex.get(index) ?? [])
