@@ -588,7 +588,6 @@ export const fr: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Europe',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Japon',
   'bios.note.dcBoot': 'ROM de démarrage Dreamcast',
-  'bios.note.dcFlash': 'Flash Dreamcast, contient l’horloge et la région',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Jeu de BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — modèle CDZ',
@@ -607,6 +606,12 @@ export const fr: Catalog = {
   'bios.note.tos': 'Image TOS Atari ST',
   'bios.note.jaguarCd': 'ROM d’amorçage Jaguar CD — remplace celle du cœur',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'ROM exécutive Intellivision',
+  'bios.note.intvGrom': 'ROM graphique Intellivision',
+  'bios.note.channelfPsu1': 'BIOS Channel F, première moitié',
+  'bios.note.channelfPsu2': 'BIOS Channel F, seconde moitié',
+  'bios.note.channelf2Psu1': 'BIOS Channel F II, première moitié',
+  'bios.note.o2rom': 'BIOS Odyssey 2',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS d’extension PC-8801',
@@ -828,10 +833,6 @@ export const fr: Catalog = {
   'saves.xemu':
     "Xemu garde un seul disque dur Xbox émulé pour tous les jeux : aucune sauvegarde n'appartient donc à celui-ci.",
   'saves.xroar': "XRoar n'écrit aucune sauvegarde sur pile ; seuls ses états sont synchronisés.",
-  'saves.azahar':
-    'Azahar range ses sauvegardes dans une arborescence de carte SD émulée indexée par identifiant de titre, que RomMix ne peut pas rattacher à ce jeu.',
-  'saves.azaharStates':
-    'Azahar range ses sauvegardes dans une arborescence de carte SD émulée indexée par identifiant de titre, que RomMix ne peut pas rattacher à ce jeu. Les états de sauvegarde sont synchronisés.',
   'saves.shadps4NoData': "RomMix n'a pas trouvé où shadPS4 range ses données de sauvegarde.",
   'saves.shadps4NoSerial':
     "Ce jeu n'indique aucun numéro de série PS4 : RomMix ne peut donc pas savoir lequel des dossiers de sauvegarde de shadPS4 lui appartient.",
@@ -866,6 +867,10 @@ export const fr: Catalog = {
   'saves.switchNoProfile':
     '{emulator} n’a pas encore de profil utilisateur : une sauvegarde n’a nulle part où aller. ' +
     'Lancez-le une fois et créez un profil.',
+  'saves.n3dsNoTitleId':
+    '{emulator} range les sauvegardes sous l’identifiant de titre 3DS, et RomMix n’en a trouvé ' +
+    'aucun dans ce fichier qui ait des sauvegardes. Le contenu téléchargeable, les titres ' +
+    'système et les homebrews .3dsx n’en ont pas.',
 
   // -- les détails d'un jeu -------------------------------------------------
 

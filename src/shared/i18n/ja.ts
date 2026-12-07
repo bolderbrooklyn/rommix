@@ -515,7 +515,6 @@ export const ja: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — 欧州',
   'bios.note.segaCdJ': 'Mega-CD BIOS — 日本',
   'bios.note.dcBoot': 'Dreamcast 起動 ROM',
-  'bios.note.dcFlash': '時計と地域を保持する Dreamcast フラッシュ',
   'bios.note.syscard3': 'PC Engine CD システムカード 3',
   'bios.note.neogeo': 'Neo Geo BIOS セット',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ モデル',
@@ -534,6 +533,12 @@ export const ja: Catalog = {
   'bios.note.tos': 'Atari ST TOS イメージ',
   'bios.note.jaguarCd': 'Jaguar CD 起動 ROM — コア内蔵版を置換',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — システム ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — グラフィック ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — 前半',
+  'bios.note.channelfPsu2': 'Channel F BIOS — 後半',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — 前半',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 拡張 BIOS',
@@ -713,10 +718,8 @@ export const ja: Catalog = {
   'saves.xemu':
     'Xemu は全ゲームで仮想 Xbox ハードディスクを共有するため、このゲーム専用のセーブはありません。',
   'saves.xroar': 'XRoar はバッテリーバックアップのセーブを作らず、ステートのみ同期します。',
-  'saves.azahar':
-    'Azahar は仮想 SD カード内にタイトル ID で保存するため、このゲームと照合できません。',
-  'saves.azaharStates':
-    'Azahar は仮想 SD カード内にタイトル ID で保存するため、このゲームと照合できません。ステートセーブは同期します。',
+  'saves.n3dsNoTitleId':
+    '{emulator} は 3DS のタイトル ID ごとにセーブデータを保存します。このファイルに使用可能な ID がありません。DLC、システムタイトル、.3dsx の自作ソフトには該当する ID がありません。',
   'saves.shadps4NoData': 'shadPS4 のセーブ保存先が見つかりません。',
   'saves.shadps4NoSerial':
     'PS4 シリアルがなく、shadPS4 のどのセーブフォルダーがこのゲーム用か判別できません。',

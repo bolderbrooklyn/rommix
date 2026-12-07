@@ -521,7 +521,6 @@ export const bg: Catalog = {
   'bios.note.segaCdE': 'BIOS за Mega-CD — Европа',
   'bios.note.segaCdJ': 'BIOS за Mega-CD — Япония',
   'bios.note.dcBoot': 'Зареждащ ROM за Dreamcast',
-  'bios.note.dcFlash': 'Флаш памет за Dreamcast, съдържа часовника и региона',
   'bios.note.syscard3': 'Системна карта PC Engine CD 3',
   'bios.note.neogeo': 'Комплект BIOS за Neo Geo',
   'bios.note.neocd': 'BIOS за Neo Geo CD — модел CDZ',
@@ -540,6 +539,12 @@ export const bg: Catalog = {
   'bios.note.tos': 'Образ на Atari ST TOS',
   'bios.note.jaguarCd': 'Зареждащ ROM за Jaguar CD — заменя вградения в ядрото',
   'bios.note.colecovision': 'BIOS за ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — Системен ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Графичен ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — първа половина',
+  'bios.note.channelfPsu2': 'Channel F BIOS — втора половина',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — първа половина',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS за PC-FX',
   'bios.note.n88': 'BIOS за PC-8801',
   'bios.note.n88Ext': 'BIOS за разширението на PC-8801',
@@ -724,10 +729,8 @@ export const bg: Catalog = {
   'saves.xemu':
     'Xemu използва един емулиран твърд диск на Xbox за всички игри, затова няма отделен файл със запис за тази игра.',
   'saves.xroar': 'XRoar не създава записи в памет с батерия; синхронизират се само състоянията му.',
-  'saves.azahar':
-    'Azahar съхранява записите в структура на емулирана SD карта по идентификатор на играта. RomMix не може да го свърже с тази игра.',
-  'saves.azaharStates':
-    'Azahar съхранява записите в структура на емулирана SD карта по идентификатор на играта. RomMix не може да го свърже с тази игра. Състоянията се синхронизират.',
+  'saves.n3dsNoTitleId':
+    '{emulator} използва ID на заглавието за 3DS. Файлът няма подходящ ID за записите. DLC, системните приложения и любителските игри .3dsx нямат такъв.',
   'saves.shadps4NoData': 'RomMix не е открил къде shadPS4 съхранява записите си.',
   'saves.shadps4NoSerial':
     'Тази игра няма посочен сериен номер на PS4, затова RomMix не може да определи нейната папка със записи в shadPS4.',

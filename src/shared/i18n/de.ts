@@ -597,7 +597,6 @@ export const de: Catalog = {
   'bios.note.segaCdE': 'Mega-CD-BIOS — Europa',
   'bios.note.segaCdJ': 'Mega-CD-BIOS — Japan',
   'bios.note.dcBoot': 'Dreamcast-Boot-ROM',
-  'bios.note.dcFlash': 'Dreamcast-Flash, enthält Uhr und Region',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo-Geo-BIOS-Satz',
   'bios.note.neocd': 'Neo-Geo-CD-BIOS — CDZ-Modell',
@@ -616,6 +615,12 @@ export const de: Catalog = {
   'bios.note.tos': 'Atari-ST-TOS-Abbild',
   'bios.note.jaguarCd': 'Jaguar-CD-Boot-ROM — ersetzt das des Kerns',
   'bios.note.colecovision': 'ColecoVision-BIOS',
+  'bios.note.intvExec': 'Intellivision-Executive-ROM',
+  'bios.note.intvGrom': 'Intellivision-Grafik-ROM',
+  'bios.note.channelfPsu1': 'Channel-F-BIOS, erste Hälfte',
+  'bios.note.channelfPsu2': 'Channel-F-BIOS, zweite Hälfte',
+  'bios.note.channelf2Psu1': 'Channel-F-II-BIOS, erste Hälfte',
+  'bios.note.o2rom': 'Odyssey-2-BIOS',
   'bios.note.pcfx': 'PC-FX-BIOS',
   'bios.note.n88': 'PC-8801-BIOS',
   'bios.note.n88Ext': 'PC-8801-Erweiterungs-BIOS',
@@ -835,10 +840,6 @@ export const de: Catalog = {
     'Xemu führt eine einzige emulierte Xbox-Festplatte für alle Spiele, deshalb gehört keine Speicherdatei zu diesem einen Spiel.',
   'saves.xroar':
     'XRoar schreibt keine Batterie-Speicherstände; nur seine Savestates werden synchronisiert.',
-  'saves.azahar':
-    'Azahar legt Spielstände in einem emulierten SD-Karten-Baum ab, der nach Title-ID sortiert ist und den RomMix diesem Spiel nicht zuordnen kann.',
-  'saves.azaharStates':
-    'Azahar legt Spielstände in einem emulierten SD-Karten-Baum ab, der nach Title-ID sortiert ist und den RomMix diesem Spiel nicht zuordnen kann. Savestates werden synchronisiert.',
   'saves.shadps4NoData': 'RomMix hat nicht gefunden, wo shadPS4 seine Spielstände ablegt.',
   'saves.shadps4NoSerial':
     'Dieses Spiel nennt keine PS4-Seriennummer, deshalb kann RomMix nicht erkennen, welcher der Spielstandsordner von shadPS4 zu ihm gehört.',
@@ -873,6 +874,10 @@ export const de: Catalog = {
   'saves.switchNoProfile':
     '{emulator} hat noch kein Benutzerprofil, ein Spielstand hat also nirgendwo hin. Starten Sie ' +
     'ihn einmal und legen Sie ein Profil an.',
+  'saves.n3dsNoTitleId':
+    '{emulator} legt Spielstände unter der 3DS-Title-ID ab, und RomMix hat in dieser Datei ' +
+    'keine gefunden, die Spielstände hat. Herunterladbare Inhalte, Systemtitel und ' +
+    '.3dsx-Homebrew haben keine.',
 
   // -- die Details eines Spiels ---------------------------------------------
 

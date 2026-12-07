@@ -518,7 +518,6 @@ export const ro: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Europa',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Japonia',
   'bios.note.dcBoot': 'ROM de pornire Dreamcast',
-  'bios.note.dcFlash': 'Memorie flash Dreamcast, conține ceasul și regiunea',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Set BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — model CDZ',
@@ -537,6 +536,12 @@ export const ro: Catalog = {
   'bios.note.tos': 'Imagine TOS Atari ST',
   'bios.note.jaguarCd': 'ROM de pornire Jaguar CD — îl înlocuiește pe cel al nucleului',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — ROM de sistem',
+  'bios.note.intvGrom': 'Intellivision GROM — ROM grafic',
+  'bios.note.channelfPsu1': 'Channel F BIOS — prima jumătate',
+  'bios.note.channelfPsu2': 'Channel F BIOS — a doua jumătate',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — prima jumătate',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS de extensie PC-8801',
@@ -722,10 +727,8 @@ export const ro: Catalog = {
   'saves.xemu':
     'Xemu folosește un disc Xbox emulat comun tuturor jocurilor, deci nu există salvare separată pentru acest joc.',
   'saves.xroar': 'XRoar nu scrie salvări pe baterie; doar stările sale sunt sincronizate.',
-  'saves.azahar':
-    'Azahar păstrează salvările într-o structură SD emulată după ID-ul titlului, pe care RomMix nu îl poate asocia acestui joc.',
-  'saves.azaharStates':
-    'Azahar păstrează salvările într-o structură SD emulată după ID-ul titlului, pe care RomMix nu îl poate asocia acestui joc. Stările sunt sincronizate.',
+  'saves.n3dsNoTitleId':
+    '{emulator} salvează după ID-ul titlului 3DS. Fișierul nu conține un ID utilizabil. DLC-urile, titlurile de sistem și jocurile homebrew .3dsx nu au un astfel de ID.',
   'saves.shadps4NoData': 'RomMix nu a găsit unde păstrează shadPS4 salvările.',
   'saves.shadps4NoSerial':
     'Jocul nu specifică un număr de serie PS4, deci RomMix nu poate identifica dosarul său de salvare shadPS4.',

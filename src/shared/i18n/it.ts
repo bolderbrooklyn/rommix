@@ -541,7 +541,6 @@ export const it: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Europa',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Giappone',
   'bios.note.dcBoot': 'ROM di avvio Dreamcast',
-  'bios.note.dcFlash': 'Memoria flash Dreamcast per orologio e regione',
   'bios.note.syscard3': 'System Card 3 per PC Engine CD',
   'bios.note.neogeo': 'Set BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — modello CDZ',
@@ -560,6 +559,12 @@ export const it: Catalog = {
   'bios.note.tos': 'Immagine TOS Atari ST',
   'bios.note.jaguarCd': 'ROM di avvio Jaguar CD — sostituisce quella del core',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — ROM di sistema',
+  'bios.note.intvGrom': 'Intellivision GROM — ROM grafica',
+  'bios.note.channelfPsu1': 'Channel F BIOS — prima metà',
+  'bios.note.channelfPsu2': 'Channel F BIOS — seconda metà',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — prima metà',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS di espansione PC-8801',
@@ -754,10 +759,8 @@ export const it: Catalog = {
   'saves.xemu':
     'Xemu usa un disco Xbox emulato condiviso da tutti i giochi: non esiste un file di salvataggio per il solo gioco.',
   'saves.xroar': 'XRoar non scrive salvataggi a batteria; vengono sincronizzati solo gli stati.',
-  'saves.azahar':
-    'Azahar conserva i salvataggi in una struttura SD emulata, per ID titolo, che RomMix non riesce ad associare al gioco.',
-  'saves.azaharStates':
-    'Azahar conserva i salvataggi in una struttura SD emulata, per ID titolo, che RomMix non riesce ad associare al gioco. Gli stati vengono sincronizzati.',
+  'saves.n3dsNoTitleId':
+    '{emulator} usa l’ID del titolo 3DS per i salvataggi. Il file non contiene un ID valido per i salvataggi. DLC, titoli di sistema e homebrew .3dsx ne sono privi.',
   'saves.shadps4NoData': 'RomMix non ha trovato dove shadPS4 conserva i salvataggi.',
   'saves.shadps4NoSerial':
     'Il gioco non indica un seriale PS4: RomMix non sa quale cartella salvataggi shadPS4 gli appartenga.',

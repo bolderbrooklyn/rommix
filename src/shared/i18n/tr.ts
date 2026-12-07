@@ -512,7 +512,6 @@ export const tr: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Avrupa',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japonya',
   'bios.note.dcBoot': "Dreamcast önyükleme ROM'u",
-  'bios.note.dcFlash': 'Saat ve bölgeyi saklayan Dreamcast flash belleği',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo Geo BIOS seti',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ modeli',
@@ -531,6 +530,12 @@ export const tr: Catalog = {
   'bios.note.tos': 'Atari ST TOS imajı',
   'bios.note.jaguarCd': "Jaguar CD önyükleme ROM'u — çekirdeğin kendi ROM'unun yerini alır",
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Sistem ROM’u',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafik ROM’u',
+  'bios.note.channelfPsu1': 'Channel F BIOS — ilk yarı',
+  'bios.note.channelfPsu2': 'Channel F BIOS — ikinci yarı',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — ilk yarı',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': "PC-8801 genişletme BIOS'u",
@@ -715,10 +720,8 @@ export const tr: Catalog = {
   'saves.xemu':
     'Xemu tüm oyunlar için tek öykünülmüş Xbox sabit diski kullanır; bu oyuna özel kayıt dosyası yoktur.',
   'saves.xroar': 'XRoar pil destekli kayıt yazmaz; yalnızca durum kayıtları eşitlenir.',
-  'saves.azahar':
-    'Azahar kayıtları oyun kimliğine göre öykünülmüş SD kart ağacında saklar; RomMix bunu bu oyunla eşleştiremiyor.',
-  'saves.azaharStates':
-    'Azahar kayıtları oyun kimliğine göre öykünülmüş SD kart ağacında saklar; RomMix bunu bu oyunla eşleştiremiyor. Durum kayıtları eşitlenir.',
+  'saves.n3dsNoTitleId':
+    '{emulator} kayıtları 3DS oyun kimliğine göre saklar. Dosyada uygun bir kimlik bulunamadı. DLC, sistem uygulamaları ve .3dsx homebrew oyunlarında bu kimlik yoktur.',
   'saves.shadps4NoData': 'RomMix, shadPS4 kayıt verilerinin yerini bulamadı.',
   'saves.shadps4NoSerial':
     'Bu oyunda PS4 seri numarası yok; RomMix hangi shadPS4 kayıt klasörünün ona ait olduğunu belirleyemiyor.',

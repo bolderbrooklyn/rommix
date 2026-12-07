@@ -520,7 +520,6 @@ export const hu: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Európa',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japán',
   'bios.note.dcBoot': 'Dreamcast rendszerindító ROM',
-  'bios.note.dcFlash': 'Dreamcast flash, az óra és a régió tárolója',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo Geo BIOS-készlet',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ modell',
@@ -539,6 +538,12 @@ export const hu: Catalog = {
   'bios.note.tos': 'Atari ST TOS-lemezkép',
   'bios.note.jaguarCd': 'Jaguar CD rendszerindító ROM — a mag sajátját helyettesíti',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Rendszer-ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafikus ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — első fele',
+  'bios.note.channelfPsu2': 'Channel F BIOS — második fele',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — első fele',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 bővítő BIOS',
@@ -724,10 +729,8 @@ export const hu: Catalog = {
   'saves.xemu':
     'A Xemu minden játékhoz egy közös emulált Xbox-merevlemezt használ, így nincs ehhez a játékhoz tartozó külön mentés.',
   'saves.xroar': 'A XRoar nem ír elemes mentéseket; csak az állapotmentései szinkronizálódnak.',
-  'saves.azahar':
-    'Az Azahar emulált SD-kártyán, játékazonosító szerint tárolja a mentéseket. Ezt a RomMix nem tudja ehhez a játékhoz társítani.',
-  'saves.azaharStates':
-    'Az Azahar emulált SD-kártyán, játékazonosító szerint tárolja a mentéseket. Ezt a RomMix nem tudja ehhez a játékhoz társítani. Az állapotmentések szinkronizálódnak.',
+  'saves.n3dsNoTitleId':
+    'A(z) {emulator} a 3DS-cím azonosítója alapján ment. A fájlban nincs használható azonosító. A DLC-k, a rendszercímek és a .3dsx házi fejlesztésű játékok nem rendelkeznek ilyennel.',
   'saves.shadps4NoData': 'A RomMix nem találta a shadPS4 mentéseinek helyét.',
   'saves.shadps4NoSerial':
     'A játékhoz nincs PS4-sorozatszám, így a RomMix nem tudja azonosítani a shadPS4 hozzá tartozó mentésmappáját.',

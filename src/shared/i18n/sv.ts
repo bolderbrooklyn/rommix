@@ -517,7 +517,6 @@ export const sv: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Europa',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japan',
   'bios.note.dcBoot': 'Dreamcast start-ROM',
-  'bios.note.dcFlash': 'Dreamcast flashminne med klocka och region',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo Geo BIOS-uppsättning',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ-modell',
@@ -536,6 +535,12 @@ export const sv: Catalog = {
   'bios.note.tos': 'Atari ST TOS-avbildning',
   'bios.note.jaguarCd': 'Jaguar CD start-ROM — ersätter kärnans egen',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — System-ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafik-ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — första halvan',
+  'bios.note.channelfPsu2': 'Channel F BIOS — andra halvan',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — första halvan',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 utöknings-BIOS',
@@ -721,10 +726,8 @@ export const sv: Catalog = {
   'saves.xemu':
     'Xemu har en emulerad Xbox-hårddisk för alla spel, så ingen sparfil tillhör bara detta spel.',
   'saves.xroar': 'XRoar skriver inga batterisparfiler; endast sparlägen synkroniseras.',
-  'saves.azahar':
-    'Azahar sparar i en emulerad SD-kortstruktur efter titel-id, vilket RomMix inte kan koppla till spelet.',
-  'saves.azaharStates':
-    'Azahar sparar i en emulerad SD-kortstruktur efter titel-id, vilket RomMix inte kan koppla till spelet. Sparlägen synkroniseras.',
+  'saves.n3dsNoTitleId':
+    '{emulator} sparar efter spelets titel-ID för 3DS. Filen saknar ett användbart ID. DLC, systemtitlar och hemgjorda .3dsx-spel saknar sådana ID:n.',
   'saves.shadps4NoData': 'RomMix har inte hittat var shadPS4 sparar sina data.',
   'saves.shadps4NoSerial':
     'Spelet anger inget PS4-serienummer, så RomMix kan inte avgöra vilken av shadPS4:s sparmappar som tillhör det.',

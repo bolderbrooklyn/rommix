@@ -514,7 +514,6 @@ export const be: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Еўропа',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Японія',
   'bios.note.dcBoot': 'Загрузачная ROM Dreamcast',
-  'bios.note.dcFlash': 'Флэш-памяць Dreamcast з гадзіннікам і рэгіёнам',
   'bios.note.syscard3': 'Сістэмная картка PC Engine CD 3',
   'bios.note.neogeo': 'Набор BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — мадэль CDZ',
@@ -533,6 +532,12 @@ export const be: Catalog = {
   'bios.note.tos': 'Вобраз TOS Atari ST',
   'bios.note.jaguarCd': 'Загрузачная ROM Jaguar CD — замяняе ўбудаваную ў ядро',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — Сістэмная ПЗП',
+  'bios.note.intvGrom': 'Intellivision GROM — Графічная ПЗП',
+  'bios.note.channelfPsu1': 'Channel F BIOS — першая палова',
+  'bios.note.channelfPsu2': 'Channel F BIOS — другая палова',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — першая палова',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS пашырэння PC-8801',
@@ -718,10 +723,8 @@ export const be: Catalog = {
   'saves.xemu':
     'Xemu выкарыстоўвае адзін эмуляваны цвёрды дыск Xbox для ўсіх гульняў, таму асобнага захавання гэтай гульні няма.',
   'saves.xroar': 'XRoar не запісвае захаванні памяці з батарэйкай; сінхранізуюцца толькі станы.',
-  'saves.azahar':
-    'Azahar захоўвае захаванні на эмуляванай SD-картцы паводле ID гульні. RomMix не можа супаставіць яго з гэтай гульнёй.',
-  'saves.azaharStates':
-    'Azahar захоўвае захаванні на эмуляванай SD-картцы паводле ID гульні. RomMix не можа супаставіць яго з гэтай гульнёй. Станы сінхранізуюцца.',
+  'saves.n3dsNoTitleId':
+    '{emulator} захоўвае даныя паводле ID гульні 3DS. У файле няма прыдатнага ID. DLC, сістэмныя праграмы і самаробныя гульні .3dsx яго не маюць.',
   'saves.shadps4NoData': 'RomMix не знайшоў размяшчэнне захаванняў shadPS4.',
   'saves.shadps4NoSerial':
     'Для гульні не пазначаны серыйны нумар PS4, таму RomMix не можа вызначыць яе папку захаванняў shadPS4.',

@@ -545,7 +545,6 @@ export const ptBR: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Europa',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Japão',
   'bios.note.dcBoot': 'ROM de inicialização Dreamcast',
-  'bios.note.dcFlash': 'Flash Dreamcast, armazena relógio e região',
   'bios.note.syscard3': 'System Card 3 do PC Engine CD',
   'bios.note.neogeo': 'Conjunto de BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — modelo CDZ',
@@ -564,6 +563,12 @@ export const ptBR: Catalog = {
   'bios.note.tos': 'Imagem TOS do Atari ST',
   'bios.note.jaguarCd': 'ROM de inicialização Jaguar CD — substitui a do núcleo',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — ROM do sistema',
+  'bios.note.intvGrom': 'Intellivision GROM — ROM gráfica',
+  'bios.note.channelfPsu1': 'Channel F BIOS — primeira metade',
+  'bios.note.channelfPsu2': 'Channel F BIOS — segunda metade',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — primeira metade',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS de extensão PC-8801',
@@ -758,10 +763,8 @@ export const ptBR: Catalog = {
   'saves.xemu':
     'O Xemu usa um disco Xbox emulado compartilhado por todos os jogos; não há arquivo exclusivo deste jogo.',
   'saves.xroar': 'O XRoar não grava dados de bateria; somente estados salvos são sincronizados.',
-  'saves.azahar':
-    'O Azahar guarda dados salvos em uma árvore de cartão SD emulado por ID de título, que o RomMix não consegue associar ao jogo.',
-  'saves.azaharStates':
-    'O Azahar guarda dados salvos em cartão SD emulado por ID de título, que o RomMix não consegue associar ao jogo. Estados salvos são sincronizados.',
+  'saves.n3dsNoTitleId':
+    '{emulator} organiza os saves pelo ID do título de 3DS. Este arquivo não tem um ID adequado. DLCs, títulos do sistema e homebrew .3dsx não têm esse tipo de ID.',
   'saves.shadps4NoData': 'O RomMix não encontrou onde o shadPS4 guarda os dados salvos.',
   'saves.shadps4NoSerial':
     'O jogo não informa um serial PS4; o RomMix não sabe qual pasta de dados salvos do shadPS4 pertence a ele.',

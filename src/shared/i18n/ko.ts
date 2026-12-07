@@ -509,7 +509,6 @@ export const ko: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — 유럽',
   'bios.note.segaCdJ': 'Mega-CD BIOS — 일본',
   'bios.note.dcBoot': 'Dreamcast 부팅 ROM',
-  'bios.note.dcFlash': '시계와 지역을 저장하는 Dreamcast 플래시',
   'bios.note.syscard3': 'PC Engine CD 시스템 카드 3',
   'bios.note.neogeo': 'Neo Geo BIOS 세트',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ 모델',
@@ -528,6 +527,12 @@ export const ko: Catalog = {
   'bios.note.tos': 'Atari ST TOS 이미지',
   'bios.note.jaguarCd': 'Jaguar CD 부팅 ROM — 코어 내장 ROM 대체',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — 시스템 ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — 그래픽 ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — 전반부',
+  'bios.note.channelfPsu2': 'Channel F BIOS — 후반부',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — 전반부',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 확장 BIOS',
@@ -704,9 +709,8 @@ export const ko: Catalog = {
     'Flycast는 모든 Dreamcast 게임이 VMU를 공유하여 개별 저장 파일이 없습니다. 저장 상태는 동기화합니다.',
   'saves.xemu': 'Xemu는 모든 게임이 가상 Xbox 하드 디스크를 공유하여 개별 저장 파일이 없습니다.',
   'saves.xroar': 'XRoar는 배터리 저장 파일을 만들지 않아 저장 상태만 동기화합니다.',
-  'saves.azahar': 'Azahar는 가상 SD 카드 구조에 타이틀 ID로 저장하여 이 게임과 연결할 수 없습니다.',
-  'saves.azaharStates':
-    'Azahar는 가상 SD 카드에 타이틀 ID로 저장하여 이 게임과 연결할 수 없습니다. 저장 상태는 동기화합니다.',
+  'saves.n3dsNoTitleId':
+    '{emulator}에서 저장에 사용할 3DS 타이틀 ID를 파일에서 찾지 못했습니다. DLC, 시스템 타이틀 및 .3dsx 홈브류에는 해당 ID가 없습니다.',
   'saves.shadps4NoData': 'shadPS4의 저장 데이터 위치를 찾지 못했습니다.',
   'saves.shadps4NoSerial':
     'PS4 일련번호가 없어 shadPS4의 어떤 저장 폴더가 이 게임용인지 알 수 없습니다.',

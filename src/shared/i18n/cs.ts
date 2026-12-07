@@ -513,7 +513,6 @@ export const cs: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Evropa',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japonsko',
   'bios.note.dcBoot': 'Spouštěcí ROM Dreamcast',
-  'bios.note.dcFlash': 'Paměť flash Dreamcast s hodinami a regionem',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Sada BIOS Neo Geo',
   'bios.note.neocd': 'Neo Geo CD BIOS — model CDZ',
@@ -532,6 +531,12 @@ export const cs: Catalog = {
   'bios.note.tos': 'Obraz Atari ST TOS',
   'bios.note.jaguarCd': 'Spouštěcí ROM Jaguar CD — nahrazuje vlastní ROM jádra',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Systémová ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Grafická ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — první polovina',
+  'bios.note.channelfPsu2': 'Channel F BIOS — druhá polovina',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — první polovina',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'Rozšiřující BIOS PC-8801',
@@ -716,10 +721,8 @@ export const cs: Catalog = {
   'saves.xemu':
     'Xemu používá jeden emulovaný pevný disk Xbox pro všechny hry, takže neexistuje soubor uložené pozice patřící pouze této hře.',
   'saves.xroar': 'XRoar nevytváří bateriové uložené pozice; synchronizují se pouze jeho stavy.',
-  'saves.azahar':
-    'Azahar ukládá hry do emulované karty SD podle ID titulu, což RomMix nedokáže přiřadit této hře.',
-  'saves.azaharStates':
-    'Azahar ukládá hry do emulované karty SD podle ID titulu, což RomMix nedokáže přiřadit této hře. Stavy se synchronizují.',
+  'saves.n3dsNoTitleId':
+    '{emulator} ukládá pozice podle ID titulu 3DS. Soubor neobsahuje použitelné ID. DLC, systémové tituly a neoficiální hry .3dsx ho nemají.',
   'saves.shadps4NoData': 'RomMix nezjistil, kam shadPS4 ukládá data her.',
   'saves.shadps4NoSerial':
     'Tato hra neuvádí sériové číslo PS4, takže RomMix nepozná, která složka uložených pozic shadPS4 jí patří.',

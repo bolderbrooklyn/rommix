@@ -982,6 +982,37 @@ describe('putting a game on a shelf', () => {
   })
 })
 
+/** Remix keeps both RomM players in the same menu as the local runners. */
+describe('playing a game on RomM instead', () => {
+  after(() => server.offerPlayers({ browser: false, stream: false }))
+
+  test('both players share one launch menu and Back restores focus', async () => {
+    server.offerPlayers({ browser: true, stream: true })
+    await app.openGame(server.roms.find((one) => one.id === 2)!)
+    await app.waitFor(
+      `document.querySelector('[data-action="run-with"]')`,
+      'the launch menu button'
+    )
+    assert.equal(
+      await app.read<number>(
+        `document.querySelectorAll('[data-action="play-on-romm"], [data-action="stream-from-romm"]').length`
+      ),
+      0
+    )
+    await app.choose('[data-action="run-with"]')
+    await app.waitFor(
+      `document.querySelector('.launch-menu [data-action="play-on-romm"]')?.dataset.focused === 'true'` +
+        ` && !!document.querySelector('.launch-menu [data-action="stream-from-romm"]')`,
+      'both players offered, the browser one first'
+    )
+    await app.press('Escape')
+    await app.waitFor(
+      `!document.querySelector('.launch-menu') && document.querySelector('[data-action="run-with"][data-focused="true"]')`,
+      'the menu to close and return focus'
+    )
+  })
+})
+
 describe('saying how far through a game you are', () => {
   test('the dialog opens on the answer already given', async () => {
     await app.openGame(server.roms.find((one) => one.id === 2)!)

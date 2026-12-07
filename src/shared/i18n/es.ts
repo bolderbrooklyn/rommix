@@ -584,7 +584,6 @@ export const es: Catalog = {
   'bios.note.segaCdE': 'BIOS de Mega-CD — Europa',
   'bios.note.segaCdJ': 'BIOS de Mega-CD — Japón',
   'bios.note.dcBoot': 'ROM de arranque de Dreamcast',
-  'bios.note.dcFlash': 'Flash de Dreamcast, guarda el reloj y la región',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Conjunto de BIOS de Neo Geo',
   'bios.note.neocd': 'BIOS de Neo Geo CD — modelo CDZ',
@@ -603,6 +602,12 @@ export const es: Catalog = {
   'bios.note.tos': 'Imagen TOS de Atari ST',
   'bios.note.jaguarCd': 'ROM de arranque de Jaguar CD — sustituye a la del núcleo',
   'bios.note.colecovision': 'BIOS de ColecoVision',
+  'bios.note.intvExec': 'ROM ejecutiva de Intellivision',
+  'bios.note.intvGrom': 'ROM gráfica de Intellivision',
+  'bios.note.channelfPsu1': 'BIOS de Channel F, primera mitad',
+  'bios.note.channelfPsu2': 'BIOS de Channel F, segunda mitad',
+  'bios.note.channelf2Psu1': 'BIOS de Channel F II, primera mitad',
+  'bios.note.o2rom': 'BIOS de Odyssey 2',
   'bios.note.pcfx': 'BIOS de PC-FX',
   'bios.note.n88': 'BIOS de PC-8801',
   'bios.note.n88Ext': 'BIOS de extensión de PC-8801',
@@ -821,10 +826,6 @@ export const es: Catalog = {
   'saves.xemu':
     'Xemu mantiene un solo disco duro de Xbox emulado para todos los juegos, así que no hay ninguna partida guardada que pertenezca a este.',
   'saves.xroar': 'XRoar no escribe partidas en batería; solo se sincronizan sus estados.',
-  'saves.azahar':
-    'Azahar guarda las partidas dentro de un árbol de tarjeta SD emulada indexado por identificador de título, que RomMix no puede asociar a este juego.',
-  'saves.azaharStates':
-    'Azahar guarda las partidas dentro de un árbol de tarjeta SD emulada indexado por identificador de título, que RomMix no puede asociar a este juego. Los estados guardados sí se sincronizan.',
   'saves.shadps4NoData': 'RomMix no ha encontrado dónde guarda shadPS4 sus datos de partida.',
   'saves.shadps4NoSerial':
     'Este juego no indica ningún número de serie de PS4, así que RomMix no puede saber cuál de las carpetas de guardado de shadPS4 es la suya.',
@@ -857,6 +858,10 @@ export const es: Catalog = {
   'saves.switchNoProfile':
     '{emulator} aún no tiene ningún perfil de usuario, así que una partida no tiene adónde ir. ' +
     'Ábrelo una vez y crea un perfil.',
+  'saves.n3dsNoTitleId':
+    '{emulator} guarda las partidas bajo el identificador de título de 3DS, y RomMix no ha ' +
+    'encontrado ninguno en este archivo que tenga partidas. El contenido descargable, los ' +
+    'títulos del sistema y el homebrew .3dsx no tienen.',
 
   // -- los detalles de un juego ---------------------------------------------
 

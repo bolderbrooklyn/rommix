@@ -35,7 +35,7 @@ import { anniversaryDay, isAnniversary } from '../../shared/anniversary.ts'
 import { log } from '../log.ts'
 import { t } from '../i18n.ts'
 import type { Store } from '../store.ts'
-import { checksumOf, digestOf, unpackedChecksumOf } from './checksums.ts'
+import { checksumOf, fileChecksumOf, unpackedChecksumOf } from './checksums.ts'
 import { DeviceRegistry } from './devices.ts'
 import {
   RommError,
@@ -1153,7 +1153,7 @@ export class RommClient {
       // The file's own hash, which is the one worth having: a game fetched this
       // way is fetched this way *because* it is large enough to be worth
       // resuming, and every one of its files crosses the network on its own.
-      { verify: digestOf(file) ?? undefined, ...options }
+      { verify: fileChecksumOf(file) ?? undefined, ...options }
     )
   }
 

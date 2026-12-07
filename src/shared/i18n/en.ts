@@ -586,7 +586,6 @@ export const en = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Europe',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japan',
   'bios.note.dcBoot': 'Dreamcast boot ROM',
-  'bios.note.dcFlash': 'Dreamcast flash, holds the clock and region',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Neo Geo BIOS set',
   'bios.note.neocd': 'Neo Geo CD BIOS — CDZ model',
@@ -605,6 +604,12 @@ export const en = {
   'bios.note.tos': 'Atari ST TOS image',
   'bios.note.jaguarCd': 'Jaguar CD boot ROM — replaces the core’s own',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision executive ROM',
+  'bios.note.intvGrom': 'Intellivision graphics ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS, first half',
+  'bios.note.channelfPsu2': 'Channel F BIOS, second half',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS, first half',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'PC-8801 extension BIOS',
@@ -822,10 +827,6 @@ export const en = {
   'saves.xemu':
     'Xemu keeps one emulated Xbox hard disk for every game, so there is no save file that belongs to this one.',
   'saves.xroar': 'XRoar writes no battery saves; only its states are synced.',
-  'saves.azahar':
-    'Azahar keeps saves inside an emulated SD card tree keyed by title id, which RomMix cannot match to this game.',
-  'saves.azaharStates':
-    'Azahar keeps saves inside an emulated SD card tree keyed by title id, which RomMix cannot match to this game. Save states are synced.',
   'saves.shadps4NoData': 'RomMix has not found where shadPS4 keeps its save data.',
   'saves.shadps4NoSerial':
     "This game states no PS4 serial, so RomMix cannot tell which of shadPS4's save folders is its own.",
@@ -859,6 +860,9 @@ export const en = {
   'saves.switchNoProfile':
     '{emulator} has no user profile yet, so there is nowhere for a save to go. Start it once and ' +
     'create a profile.',
+  'saves.n3dsNoTitleId':
+    '{emulator} files saves under the 3DS title id, and RomMix found none in this file that ' +
+    'has saves. Downloadable content, system titles and .3dsx homebrew have none.',
 
   // -- a game's details -----------------------------------------------------
 

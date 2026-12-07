@@ -514,7 +514,6 @@ export const ru: Catalog = {
   'bios.note.segaCdE': 'BIOS Mega-CD — Европа',
   'bios.note.segaCdJ': 'BIOS Mega-CD — Япония',
   'bios.note.dcBoot': 'Загрузочная ROM Dreamcast',
-  'bios.note.dcFlash': 'Флеш-память Dreamcast с часами и регионом',
   'bios.note.syscard3': 'Системная карта PC Engine CD 3',
   'bios.note.neogeo': 'Набор BIOS Neo Geo',
   'bios.note.neocd': 'BIOS Neo Geo CD — модель CDZ',
@@ -533,6 +532,12 @@ export const ru: Catalog = {
   'bios.note.tos': 'Образ TOS Atari ST',
   'bios.note.jaguarCd': 'Загрузочная ROM Jaguar CD — заменяет встроенную в ядро',
   'bios.note.colecovision': 'BIOS ColecoVision',
+  'bios.note.intvExec': 'Intellivision EXEC — системное ПЗУ',
+  'bios.note.intvGrom': 'Intellivision GROM — графическое ПЗУ',
+  'bios.note.channelfPsu1': 'Channel F BIOS — первая половина',
+  'bios.note.channelfPsu2': 'Channel F BIOS — вторая половина',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — первая половина',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'BIOS PC-FX',
   'bios.note.n88': 'BIOS PC-8801',
   'bios.note.n88Ext': 'BIOS расширения PC-8801',
@@ -719,10 +724,8 @@ export const ru: Catalog = {
     'Xemu использует один эмулируемый жёсткий диск Xbox для всех игр, поэтому отдельного сохранения этой игры нет.',
   'saves.xroar':
     'XRoar не записывает сохранения памяти с батарейкой; синхронизируются только состояния.',
-  'saves.azahar':
-    'Azahar хранит сохранения на эмулируемой SD-карте по ID игры. RomMix не может сопоставить его с этой игрой.',
-  'saves.azaharStates':
-    'Azahar хранит сохранения на эмулируемой SD-карте по ID игры. RomMix не может сопоставить его с этой игрой. Состояния синхронизируются.',
+  'saves.n3dsNoTitleId':
+    '{emulator} хранит сохранения по ID игры 3DS. В файле нет подходящего ID. У дополнений, системных приложений и самодельных игр .3dsx такого ID нет.',
   'saves.shadps4NoData': 'RomMix не нашёл расположение сохранений shadPS4.',
   'saves.shadps4NoSerial':
     'Для игры не указан серийный номер PS4, поэтому RomMix не может определить её папку сохранений shadPS4.',

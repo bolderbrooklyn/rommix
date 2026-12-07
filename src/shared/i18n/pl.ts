@@ -518,7 +518,6 @@ export const pl: Catalog = {
   'bios.note.segaCdE': 'Mega-CD BIOS — Europa',
   'bios.note.segaCdJ': 'Mega-CD BIOS — Japonia',
   'bios.note.dcBoot': 'ROM rozruchowy Dreamcast',
-  'bios.note.dcFlash': 'Pamięć flash Dreamcast, przechowuje zegar i region',
   'bios.note.syscard3': 'PC Engine CD System Card 3',
   'bios.note.neogeo': 'Zestaw BIOS Neo Geo',
   'bios.note.neocd': 'Neo Geo CD BIOS — model CDZ',
@@ -537,6 +536,12 @@ export const pl: Catalog = {
   'bios.note.tos': 'Obraz TOS Atari ST',
   'bios.note.jaguarCd': 'ROM rozruchowy Jaguar CD — zastępuje własny ROM rdzenia',
   'bios.note.colecovision': 'ColecoVision BIOS',
+  'bios.note.intvExec': 'Intellivision EXEC — Systemowy ROM',
+  'bios.note.intvGrom': 'Intellivision GROM — Graficzny ROM',
+  'bios.note.channelfPsu1': 'Channel F BIOS — pierwsza połowa',
+  'bios.note.channelfPsu2': 'Channel F BIOS — druga połowa',
+  'bios.note.channelf2Psu1': 'Channel F II BIOS — pierwsza połowa',
+  'bios.note.o2rom': 'Odyssey 2 BIOS',
   'bios.note.pcfx': 'PC-FX BIOS',
   'bios.note.n88': 'PC-8801 BIOS',
   'bios.note.n88Ext': 'BIOS rozszerzenia PC-8801',
@@ -721,10 +726,8 @@ export const pl: Catalog = {
   'saves.xemu':
     'Xemu używa jednego emulowanego dysku Xbox dla wszystkich gier, więc brak osobnego zapisu tej gry.',
   'saves.xroar': 'XRoar nie tworzy zapisów bateryjnych; synchronizowane są tylko stany.',
-  'saves.azahar':
-    'Azahar zapisuje w emulowanym drzewie karty SD według identyfikatora tytułu. RomMix nie potrafi powiązać go z tą grą.',
-  'saves.azaharStates':
-    'Azahar zapisuje w emulowanym drzewie karty SD według identyfikatora tytułu. RomMix nie potrafi powiązać go z tą grą. Stany są synchronizowane.',
+  'saves.n3dsNoTitleId':
+    '{emulator} zapisuje gry według identyfikatora tytułu 3DS. W pliku nie ma odpowiedniego identyfikatora. Nie mają go dodatki DLC, tytuły systemowe ani gry homebrew .3dsx.',
   'saves.shadps4NoData': 'RomMix nie znalazł miejsca zapisów shadPS4.',
   'saves.shadps4NoSerial':
     'Gra nie podaje numeru seryjnego PS4, więc RomMix nie rozpozna jej folderu zapisów shadPS4.',
