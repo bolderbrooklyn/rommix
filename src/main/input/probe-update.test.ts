@@ -20,6 +20,7 @@ test('probe refuses scheduled/manual updates, launcher replacement and restart b
   try {
     const updater = new Updater(store, () => undefined)
     assert.ok(updater.status.blockedReason)
+    assert.equal(updater.status.checkedAt, null)
     updater.schedule()
     await updater.refreshSteamLauncher()
     assert.equal(await updater.check(), updater.status)

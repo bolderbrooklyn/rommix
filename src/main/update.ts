@@ -430,7 +430,9 @@ export class Updater {
     this.emit = emit
     // The one part of a status that outlives the process: when the last check
     // was is still true after a restart, and nothing else here is.
-    this.current = { ...this.current, checkedAt: store.settings.updateCheckedAt }
+    if (!inputProbeEnabled()) {
+      this.current = { ...this.current, checkedAt: store.settings.updateCheckedAt }
+    }
   }
 
   get status(): UpdateStatus {
