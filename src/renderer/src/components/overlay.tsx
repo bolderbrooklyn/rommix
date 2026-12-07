@@ -302,7 +302,7 @@ export function Hints({
       {hints.map((item) => (
         <span key={item.key + item.label}>
           <span className="hint__key">
-            {item.key === 'Right' && inputKind === 'gamepad' ? (
+            {item.key === 'Right' && inputKind !== 'keyboard' ? (
               <DpadRight label={t('key.dpadRight')} />
             ) : (
               keyLabel(item.key)

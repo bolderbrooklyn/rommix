@@ -15,4 +15,4 @@ export type Action =
  * input is the one being held, so that is the one the hints speak for — and it
  * switches back the instant the other is touched.
  */
-export type InputKind = 'gamepad' | 'keyboard'
+export type InputKind = 'gamepad' | 'playstation' | 'keyboard'

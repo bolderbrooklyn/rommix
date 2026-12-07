@@ -12,6 +12,29 @@ import { NO_NATIVE_GAMEPADS } from '@shared/native-gamepad'
  * contributes to a frame; input dispatch and focus rules stay in this renderer.
  */
 
+type PadKind = Exclude<InputKind, 'keyboard'>
+
+export function gamepadKind(id: string): PadKind {
+  return /DualSense|DualShock|PlayStation|Vendor: 054c/i.test(id) ? 'playstation' : 'gamepad'
+}
+
+const playstationLabels: Record<string, string> = {
+  A: '×',
+  B: '○',
+  X: '□',
+  Y: '△',
+  LB: 'L1',
+  RB: 'R1',
+  LT: 'L2',
+  RT: 'R2',
+  START: 'Options',
+  SELECT: 'Create'
+}
+
+export function gamepadLabel(key: string, kind: PadKind): string {
+  return kind === 'playstation' ? (playstationLabels[key.toUpperCase()] ?? key) : key
+}
+
 /** Is a pad plugged in at all? Decides the first guess, before any input. */
 export function gamepadPresent(): boolean {
   return (nativeGamepads() ?? navigator.getGamepads()).some((pad) => pad !== null)
@@ -110,8 +133,7 @@ type Control = Direction | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | '
  * holding the pad — a stick rests off centre or drifts, and on a pad Chromium
  * has no mapping for, the axes read as a hat may be something else at rest —
  * so an idle pad's axes would hold a direction down for as long as it stays
- * plugged in. For the same reason a stick moves the focus but never decides
- * which hints are shown.
+ * plugged in. Only a fresh crossing of the dead zone can change stick hints.
  *
  * Until some pad is active, a stick pushed out of the dead zone makes its pad
  * the active one, so the stick works before the first press. Crossing the dead
@@ -125,6 +147,9 @@ type Control = Direction | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | '
  * pressed before the d-pad works.
  */
 export interface PadsState {
+  /** Newly pressed controls choose the legends independently of axis ownership. */
+  hints: PadKind | null
+  masks: Map<number, number>
   buttons: Set<Control>
   sticks: Set<Direction>
   /** `Gamepad.index` of the active pad, to hand back on the next read. */
@@ -144,7 +169,8 @@ function steeringAxes(pad: Gamepad): number[] {
 export function readPads(
   pads: readonly (Gamepad | null)[],
   active: number | null,
-  previous: ReadonlyMap<number, readonly number[]> = new Map()
+  previous: ReadonlyMap<number, readonly number[]> = new Map(),
+  previousMasks: ReadonlyMap<number, number> = new Map()
 ): PadsState {
   const buttons = new Set<Control>()
   const sticks = new Set<Direction>()
@@ -173,6 +199,10 @@ export function readPads(
   const alone = connected.length === 1 ? connected[0] : undefined
   const next = current && using(current) ? current : (connected.find(using) ?? current ?? alone)
 
+  const masks = new Map<number, number>()
+  let sonyHeld = 0
+  let sonyPressed = 0
+  let otherPressed = 0
   for (const pad of connected) {
     const button = (index: number): boolean => pad.buttons[index]?.pressed ?? false
 
@@ -199,7 +229,27 @@ export function readPads(
       ['select', mapped && button(8)],
       ['start', button(BUTTON.START) || (!mapped && button(UNMAPPED.START))]
     ]
-    for (const [control, down] of pressed) if (down) buttons.add(control)
+    let mask = 0
+    for (const [i, [control, down]] of pressed.entries()) {
+      if (down) {
+        buttons.add(control)
+        mask |= 1 << i
+      }
+    }
+    // Steam Input can expose the same press on a virtual Xbox pad one poll
+    // before or after the physical DualSense. Prefer the Sony legend only
+    // for active controls. Do not merge device identities or player slots.
+    if (Math.abs(pad.axes[0] ?? 0) > AXIS_DEADZONE || Math.abs(pad.axes[1] ?? 0) > AXIS_DEADZONE)
+      mask |= 1 << pressed.length
+    const before = previousMasks.get(pad.index)
+    const fresh = mask & ~(before ?? 1 << pressed.length)
+    masks.set(pad.index, mask)
+    if (gamepadKind(pad.id) === 'playstation') {
+      sonyHeld |= mask
+      sonyPressed |= fresh
+    } else {
+      otherPressed |= fresh
+    }
     if (button(BUTTON.GUIDE) || (!mapped && button(UNMAPPED.GUIDE))) guide = true
 
     const axisX = axis(0)
@@ -210,7 +260,8 @@ export function readPads(
     if (axisX > AXIS_DEADZONE) sticks.add('right')
   }
 
-  return { buttons, sticks, active: next?.index ?? null, axes, guide }
+  const hints = sonyPressed ? 'playstation' : otherPressed & ~sonyHeld ? 'gamepad' : null
+  return { hints, masks, buttons, sticks, active: next?.index ?? null, axes, guide }
 }
 
 /** Delay before a held direction starts repeating, then the repeat period. */
@@ -263,9 +314,11 @@ export function useGamepad(
     /** When Start went down while suspended, and whether the hold has fired. */
     let holdSince: number | null = null
     let holdFired = false
+    let startKind: PadKind = 'gamepad'
     /** The pad whose axes are read, and every pad's axes last time. See `readPads`. */
     let active: number | null = null
     let axes = new Map<number, number[]>()
+    let masks = new Map<number, number>()
     /** Controls pressed while another window had focus, ignored until released. */
     const swallowed = new Set<string>()
     let blockedLastFrame = false
@@ -274,19 +327,10 @@ export function useGamepad(
     const edge = (
       key: string,
       pressed: boolean,
-      byButton: boolean,
-      rawFire: () => void,
+      fire: () => void,
       repeats: boolean,
       interval = REPEAT_INTERVAL_MS
     ): void => {
-      // Reported here rather than at each call site, and only for a button: the
-      // poll runs sixty times a second whether or not anything is held, and a
-      // stick that moved the focus is not proof anybody is holding it. See
-      // `readPads`.
-      const fire = (): void => {
-        if (byButton) noteRef.current('gamepad')
-        rawFire()
-      }
       if (swallowed.has(key)) {
         if (!pressed) swallowed.delete(key)
         return
@@ -318,11 +362,13 @@ export function useGamepad(
       if (switched) {
         active = null
         axes.clear()
+        masks.clear()
         held.clear()
         holdSince = null
         holdFired = false
       }
-      const read = readPads(native ?? navigator.getGamepads(), active, axes)
+      const read = readPads(native ?? navigator.getGamepads(), active, axes, masks)
+      masks = read.masks
       const { buttons, sticks, guide } = read
       active = read.active
       axes = read.axes
@@ -351,10 +397,13 @@ export function useGamepad(
           holdFired = false
         } else {
           const now = performance.now()
-          if (holdSince === null) holdSince = now
-          else if (!holdFired && now - holdSince >= LEAVE_HOLD_MS) {
+          if (holdSince === null) {
+            holdSince = now
+            startKind = read.hints ?? 'gamepad'
+          }
+          if (!holdFired && now - holdSince >= LEAVE_HOLD_MS) {
             holdFired = true
-            noteRef.current('gamepad')
+            noteRef.current(startKind)
             actionRef.current('menu')
           }
         }
@@ -386,6 +435,8 @@ export function useGamepad(
         return
       }
 
+      if (!switched && !blockedLastFrame && read.hints) noteRef.current(read.hints)
+
       // The final in-game/overlay press may appear only on the first foreground
       // frame. Wait for release instead of selecting or relaunching underneath it.
       if (blockedLastFrame) {
@@ -395,17 +446,11 @@ export function useGamepad(
 
       for (const direction of ['up', 'down', 'left', 'right'] as const) {
         const byButton = buttons.has(direction)
-        edge(
-          direction,
-          byButton || sticks.has(direction),
-          byButton,
-          () => moveRef.current(direction),
-          true
-        )
+        edge(direction, byButton || sticks.has(direction), () => moveRef.current(direction), true)
       }
 
       const press = (control: Control, fire: () => void): void =>
-        edge(control, buttons.has(control), true, fire, false)
+        edge(control, buttons.has(control), fire, false)
       press('a', () => activateRef.current())
       press('b', () => actionRef.current('back'))
       press('x', () => actionRef.current('menu'))
@@ -414,8 +459,8 @@ export function useGamepad(
       press('rb', () => actionRef.current('tabRight'))
       press('start', () => actionRef.current('menu'))
       press('select', () => actionRef.current('header'))
-      edge('lt', buttons.has('lt'), true, () => actionRef.current('letterPrevious'), true, 250)
-      edge('rt', buttons.has('rt'), true, () => actionRef.current('letterNext'), true, 250)
+      edge('lt', buttons.has('lt'), () => actionRef.current('letterPrevious'), true, 250)
+      edge('rt', buttons.has('rt'), () => actionRef.current('letterNext'), true, 250)
 
       frame = requestAnimationFrame(poll)
     }

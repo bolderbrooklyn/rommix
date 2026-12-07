@@ -579,6 +579,30 @@ describe('driving it with a controller', () => {
     await pad.unplug()
   })
 
+  test('DualSense hints follow the physical pad even beside a Steam virtual pad', async () => {
+    await app.goTo('home')
+    const pad = await app.plugInPad()
+    const labels = `[...document.querySelectorAll('.hints .hint__key')].map(el => el.textContent)`
+    try {
+      await app.read(`(() => {
+        const virtual = window.__rommixPad
+        navigator.getGamepads = () => [virtual, { ...virtual, index: 1, id: 'DualSense Wireless Controller' }]
+        return true
+      })()`)
+      await pad.tap(DPAD_RIGHT)
+      await app.waitFor(`${labels}.includes('Options')`, 'PlayStation hints')
+      assert.deepEqual(await app.read<string[]>(labels), ['×', '△', '○', 'Options'])
+      await app.read(
+        '(() => { navigator.getGamepads = () => [window.__rommixPad]; return true })()'
+      )
+      await pad.tap(14)
+      await app.waitFor(`${labels}.includes('Start')`, 'Xbox hints')
+      assert.deepEqual(await app.read<string[]>(labels), ['A', 'Y', 'B', 'Start'])
+    } finally {
+      await pad.unplug()
+    }
+  })
+
   test('a held direction repeats, and a tap does not', async () => {
     // The repeat is the pad's alone: a keyboard's comes from the operating
     // system, and the driver sends one event per press. Without it, crossing a
