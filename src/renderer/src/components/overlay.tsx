@@ -262,12 +262,10 @@ export function Hints({
       route.name === 'systems' ||
       route.name === 'collections' ||
       (route.name === 'library' && route.view?.platformId === undefined))
-  // At the root Circle also opens the menu. Show that action only once.
-  const groupCircle = inputKind === 'playstation' && rootMenu
-  const hints = items
-    .filter((item) => !(groupCircle && item.key === 'B'))
-    .map((item) => (item.key === 'B' && rootMenu ? { ...item, label: t('action.menu') } : item))
-  const menuAlternatives = inputKind !== 'playstation' ? [] : groupCircle ? ['B', 'X'] : ['X']
+  // Back also opens the menu on root screens. X and Start both map to M on a keyboard.
+  const hints = items.filter((item) => !(rootMenu && item.key === 'B'))
+  const menuAlternatives = rootMenu ? ['B'] : []
+  if (keyLabel('X') !== keyLabel('Start')) menuAlternatives.push('X')
   if (rowActions && focusedRowActions)
     hints.splice(1, 0, { key: 'Right', label: t('action.rowActions') })
   // Start is an app-wide menu action after setup, including utility pages.

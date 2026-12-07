@@ -618,7 +618,7 @@ describe('driving it with a controller', () => {
       )
       await pad.tap(14)
       await app.waitFor(`${labels}.includes('Start')`, 'Xbox hints')
-      assert.deepEqual(await app.read<string[]>(labels), ['A', 'Y', 'B', 'Start'])
+      assert.deepEqual(await app.read<string[]>(labels), ['A', 'Y', 'B', 'X', 'Start'])
     } finally {
       await pad.unplug()
     }
