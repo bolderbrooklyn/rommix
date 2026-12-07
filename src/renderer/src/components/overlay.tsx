@@ -10,7 +10,7 @@ import {
 import type { MessageKey } from '@shared/i18n'
 import type { PowerAction } from '@shared/types'
 import { useApp, useI18n } from '../state'
-import { DpadRight, Icon, type IconName } from '../icons'
+import { ButtonLegend, DpadRight, Icon, type IconName } from '../icons'
 import { FocusButton } from './controls'
 import { Filled } from './text'
 
@@ -301,11 +301,19 @@ export function Hints({
       </span>
       {hints.map((item) => (
         <span key={item.key + item.label}>
+          {item.key === 'Start' && inputKind === 'playstation' ? (
+            <>
+              <span className="hint__key">
+                <ButtonLegend label={keyLabel('X')} />
+              </span>
+              <span className="hint__alternative">/</span>
+            </>
+          ) : null}
           <span className="hint__key">
             {item.key === 'Right' && inputKind !== 'keyboard' ? (
               <DpadRight label={t('key.dpadRight')} />
             ) : (
-              keyLabel(item.key)
+              <ButtonLegend label={keyLabel(item.key)} />
             )}
           </span>
           {/* A is whatever is focused, when it has said what it does: the

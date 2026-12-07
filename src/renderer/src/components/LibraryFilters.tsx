@@ -12,7 +12,7 @@ import {
 import type { RomQuery } from '@shared/types'
 import { FocusZone, useAction, useFocusable, useFocusContext, useKeyLabel } from '../input/focus'
 import { useI18n } from '../state'
-import { Icon } from '../icons'
+import { ButtonLegend, Icon } from '../icons'
 import { Overlay, Spinner } from './overlay'
 import { Tabs, TextField } from './controls'
 
@@ -318,9 +318,9 @@ function FilterDraft({
       <FocusZone id="filter-actions">
         <div className="filter-footer">
           <p>
-            {keyLabel('A')} · {t('filters.choose')}　{keyLabel('SELECT')} · {t('filters.actions')}　
-            {' · '}
-            {keyLabel('B')} · {t('filters.cancel')}
+            <ButtonLegend label={keyLabel('A')} /> · {t('filters.choose')}　{keyLabel('SELECT')} ·{' '}
+            {t('filters.actions')}　{' · '}
+            <ButtonLegend label={keyLabel('B')} /> · {t('filters.cancel')}
           </p>
           <div className="btn-row">
             <FilterButton
@@ -498,10 +498,11 @@ function FacetOptions({
       <FocusZone id="filter-value-actions">
         <div className="filter-footer">
           <p>
-            {keyLabel('A')} · {t('filters.choose')}　{keyLabel('Y')} · {t('action.search')}　{' · '}
+            <ButtonLegend label={keyLabel('A')} /> · {t('filters.choose')}　
+            <ButtonLegend label={keyLabel('Y')} /> · {t('action.search')}　{' · '}
             {keyLabel('SELECT')} · {t('filters.actions')}
             {' · '}
-            {keyLabel('B')} · {t('filters.done')}
+            <ButtonLegend label={keyLabel('B')} /> · {t('filters.done')}
           </p>
           <div className="btn-row">
             <FilterButton id="filter-done" onSelect={onClose}>

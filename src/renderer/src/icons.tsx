@@ -225,6 +225,38 @@ export const ICONS = {
 
 export type IconName = keyof typeof ICONS
 
+/** Keep the four face buttons optically balanced across fallback fonts. */
+const faceShapes: Record<string, JSX.Element> = {
+  '×': <path d="M3 3l10 10M13 3 3 13" />,
+  '○': <circle cx="8" cy="8" r="6" />,
+  '□': <rect x="2.5" y="2.5" width="11" height="11" rx="0.6" />,
+  '△': <path d="M8 1.8 14.6 13.5H1.4Z" />
+}
+
+export function ButtonLegend({ label }: { label: string }): JSX.Element {
+  const shape = Object.hasOwn(faceShapes, label) && faceShapes[label]
+  if (!shape) return <>{label}</>
+  return (
+    <svg
+      className="face-button"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      role="img"
+      aria-label={label}
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <title>{label}</title>
+      {shape}
+    </svg>
+  )
+}
+
 /** A controller direction, with the right arm filled to show which way to press. */
 export function DpadRight({ label }: { label: string }): JSX.Element {
   return (

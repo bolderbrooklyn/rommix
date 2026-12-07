@@ -274,6 +274,21 @@
   color: var(--text);
 }
 
+/* The symbol fits inside the original round chip without text padding. */
+.hint__key:has(> .face-button) {
+  width: 22px;
+  padding: 0;
+}
+
+.face-button {
+  vertical-align: middle;
+}
+
+.hint__alternative {
+  margin-right: 7px;
+  color: var(--text-faint);
+}
+
 .kv {
   display: grid;
   grid-template-columns: 210px 1fr;
