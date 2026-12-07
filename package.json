@@ -10,6 +10,7 @@
   },
   "desktopName": "io.github.divanikus.RomMixRemix.desktop",
   "scripts": {
+    "predev": "node scripts/build-gamepad.mjs",
     "dev": "electron-vite dev",
     "preview:app": "vite --config vite.web.config.ts",
     "preview:web": "npm run build:site && vite preview --outDir out/site --host --port 5274",

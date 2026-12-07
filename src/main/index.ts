@@ -107,8 +107,8 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc(rommix)
     const native = startNativeGamepads(
       app.isPackaged
-        ? join(process.resourcesPath, 'linux-gamepad.py')
-        : join(app.getAppPath(), 'src/main/input/linux-gamepad.py'),
+        ? join(process.resourcesPath, 'linux-gamepad')
+        : join(app.getAppPath(), 'out/linux-gamepad'),
       (state) => {
         rommix.send('input:native-gamepads', state)
         rommix.player.nativeGamepads(state)

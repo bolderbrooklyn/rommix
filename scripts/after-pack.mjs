@@ -14,6 +14,8 @@
  */
 import { chmod, copyFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
+import builder from 'electron-builder'
+import { buildGamepad } from './build-gamepad.mjs'
 
 /** `linux.executableName` in electron-builder.yml, which AppRun execs. */
 const EXECUTABLE = 'rommix'
@@ -23,12 +25,14 @@ const BINARY = 'rommix.bin'
 
 const LAUNCHER = join(import.meta.dirname, '..', 'packaging', 'rommix-launcher.sh')
 
-export default async function afterPack({ appOutDir, electronPlatformName }) {
+export default async function afterPack({ appOutDir, electronPlatformName, arch }) {
   // RomMix ships for Linux only, but the hook is asked about the platform
   // rather than assuming it: renaming a binary that is not the one described
   // above is how a packaging change becomes a build that produces nothing
   // runnable.
   if (electronPlatformName !== 'linux') return
+
+  buildGamepad(builder.Arch[arch], join(appOutDir, 'resources', 'linux-gamepad'))
 
   const launcher = join(appOutDir, EXECUTABLE)
   const binary = join(appOutDir, BINARY)

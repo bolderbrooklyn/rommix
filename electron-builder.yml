@@ -43,8 +43,6 @@ afterPack: ./scripts/after-pack.mjs
 extraResources:
   - from: src/main/esde/enrich.py
     to: esde-enrich.py
-  - from: src/main/input/linux-gamepad.py
-    to: linux-gamepad.py
   - from: packaging/rommix-steam.sh
     to: rommix-steam.sh
 

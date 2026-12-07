@@ -74,7 +74,9 @@ profile. `ROMMIX_HOME` remains an explicit override. Existing isolated input-pro
 mode is retained; original profiles and credentials are not automatically copied.
 The application keeps the original RomMix icon from `packaging/icon.png`.
 
-Native Linux input is enabled by default. `ROMMIX_NATIVE_GAMEPAD=0` selects Chromium
+Native Linux input is enabled by default. The AppImage includes a read-only
+evdev helper built with Go 1.22+ for the target architecture. It uses only the
+standard library. Development builds compile it before `npm run dev`. `ROMMIX_NATIVE_GAMEPAD=0` selects Chromium
 input. Existing emulator configuration is reused.
 
 The updater targets only `divanikus/rommix-remix`. Release publication requires
@@ -119,7 +121,7 @@ host/path/process assumptions and do not qualify a Windows release.
 Use the commands in [CONTRIBUTING.md](CONTRIBUTING.md), plus:
 
 ```sh
-python3 -m unittest discover -s src/main/input -p 'test_*.py'
+go -C src/main/input/gamepad test ./...
 python3 -m unittest discover -s src/main/esde -p 'test_*.py'
 ```
 
