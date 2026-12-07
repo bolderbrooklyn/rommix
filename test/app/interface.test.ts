@@ -592,6 +592,12 @@ describe('driving it with a controller', () => {
       await pad.tap(DPAD_RIGHT)
       await app.waitFor(`${labels}.includes('Options')`, 'PlayStation hints')
       assert.deepEqual(await app.read<string[]>(labels), ['×', '△', '○', '□', 'Options'])
+      assert.equal(
+        await app.read<number>(
+          `document.querySelectorAll('.hints > span:last-child .hint__key').length`
+        ),
+        3
+      )
       const icons = `[...document.querySelectorAll('.hints .face-button')]`
       const sizes = await app.read<number[]>(`${icons}.map(svg => {
         const bounds = svg.getBoundingClientRect()

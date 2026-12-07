@@ -1,4 +1,4 @@
-import { useEffect, useState, type JSX, type ReactNode } from 'react'
+import { Fragment, useEffect, useState, type JSX, type ReactNode } from 'react'
 import {
   FocusLayer,
   useAction,
@@ -262,9 +262,12 @@ export function Hints({
       route.name === 'systems' ||
       route.name === 'collections' ||
       (route.name === 'library' && route.view?.platformId === undefined))
-  const hints = items.map((item) =>
-    item.key === 'B' && rootMenu ? { ...item, label: t('action.menu') } : item
-  )
+  // At the root Circle also opens the menu. Show that action only once.
+  const groupCircle = inputKind === 'playstation' && rootMenu
+  const hints = items
+    .filter((item) => !(groupCircle && item.key === 'B'))
+    .map((item) => (item.key === 'B' && rootMenu ? { ...item, label: t('action.menu') } : item))
+  const menuAlternatives = inputKind !== 'playstation' ? [] : groupCircle ? ['B', 'X'] : ['X']
   if (rowActions && focusedRowActions)
     hints.splice(1, 0, { key: 'Right', label: t('action.rowActions') })
   // Start is an app-wide menu action after setup, including utility pages.
@@ -301,14 +304,15 @@ export function Hints({
       </span>
       {hints.map((item) => (
         <span key={item.key + item.label}>
-          {item.key === 'Start' && inputKind === 'playstation' ? (
-            <>
-              <span className="hint__key">
-                <ButtonLegend label={keyLabel('X')} />
-              </span>
-              <span className="hint__alternative">/</span>
-            </>
-          ) : null}
+          {item.key === 'Start' &&
+            menuAlternatives.map((button) => (
+              <Fragment key={button}>
+                <span className="hint__key">
+                  <ButtonLegend label={keyLabel(button)} />
+                </span>
+                <span className="hint__alternative">/</span>
+              </Fragment>
+            ))}
           <span className="hint__key">
             {item.key === 'Right' && inputKind !== 'keyboard' ? (
               <DpadRight label={t('key.dpadRight')} />
