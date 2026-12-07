@@ -58,6 +58,8 @@ export interface ConnectPayload {
  * the game.
  */
 export interface RunningState {
+  /** The browser player handles Start itself, with per-player ownership. */
+  playerHandlesStart?: boolean
   running: boolean
   romId: number | null
   /**

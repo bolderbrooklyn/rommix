@@ -1,4 +1,4 @@
-import { LEAVE_HOLD_MS } from '@shared/hold'
+import { PlayerExitHold } from '@shared/hold'
 import type { NativeGamepads, NativePad } from '@shared/native-gamepad'
 
 const START = 9
@@ -18,14 +18,14 @@ function used(pad: NativePad): boolean {
  */
 export class PlayerNativeInput {
   private order: number[] = []
-  private startSince = new Map<number, number>()
+  private hold = new PlayerExitHold()
   private released = false
   private last = -Infinity
 
   pause(): void {
     this.released = false
     this.last = -Infinity
-    this.startSince.clear()
+    this.hold = new PlayerExitHold()
   }
 
   read(state: NativeGamepads, now = performance.now()): { state: NativeGamepads; exit: boolean } {
@@ -49,15 +49,10 @@ export class PlayerNativeInput {
     }
     const pads = this.order.flatMap((index) => byIndex.get(index) ?? [])
 
-    let exit = false
-    const held = new Map<number, number>()
-    for (const pad of state.pads) {
-      if (!pad.buttons[START]) continue
-      const since = this.startSince.get(pad.index) ?? now
-      held.set(pad.index, since)
-      if (now - since >= LEAVE_HOLD_MS) exit = true
-    }
-    this.startSince = held
+    // The first remaining player owns exit. Other players still send Start
+    // to the game, including when they hold it through a disconnect.
+    const first = pads[0]
+    const exit = this.hold.read(first?.index, first?.buttons[START] === true, now)
     // Availability describes the input source. It may have no active pads yet.
     return { state: { available: true, pads }, exit }
   }

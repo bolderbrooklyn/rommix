@@ -293,6 +293,12 @@ export function useGamepad(
 
   useEffect(() => {
     let disposed = false
+    // The background overlay sees merged input from every pad. Only the
+    // EmulatorJS player knows which controller may end its session.
+    let playerHandlesStart = false
+    const offRunning = window.rommix?.running?.onState((state) => {
+      playerHandlesStart = state.running && state.playerHandlesStart === true
+    })
     let receivedNative = false
     const provider = window.rommix?.nativeGamepads
     const unsubscribe = provider?.onState((state) => {
@@ -395,7 +401,7 @@ export function useGamepad(
         held.clear()
         blockedLastFrame = true
         for (const control of [...buttons, ...sticks]) swallowed.add(control)
-        if (!buttons.has('start')) {
+        if (playerHandlesStart || !buttons.has('start')) {
           holdSince = null
           holdFired = false
         } else {
@@ -471,6 +477,7 @@ export function useGamepad(
     frame = requestAnimationFrame(poll)
     return () => {
       disposed = true
+      offRunning?.()
       unsubscribe?.()
       acceptNativeGamepads(NO_NATIVE_GAMEPADS)
       window.removeEventListener('gamepadconnected', connected)

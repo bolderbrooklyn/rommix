@@ -27,19 +27,44 @@ test('the first controller used in the player gets the first slot, ahead of idle
   assert.deepEqual(input.read(state(idle, pad(3)), 500).state.pads, [pad(3), idle])
 })
 
-test('Start hold exits from the same controller, independently of player order', () => {
+test('only the first active player can leave, even with idle and mirrored pads', () => {
+  for (const [first, second] of [
+    [3, 2],
+    [2, 3]
+  ]) {
+    const input = new PlayerNativeInput()
+    const mirror = { ...pad(1, 9), playerHidden: true }
+    input.read(state(pad(0), pad(1), pad(2), pad(3)), 0)
+    input.read(state(pad(0), pad(first, 0), pad(second)), 100)
+    for (const t of [200, 950, 1700, 2500]) {
+      const frame = input.read(state(pad(0), mirror, pad(second, 9), pad(first)), t)
+      assert.deepEqual(frame.state.pads, [pad(first), pad(second, 9)])
+      assert.equal(frame.exit, false)
+    }
+    const both = state(pad(second, 9), pad(first, 9))
+    assert.equal(input.read(both, 2600).exit, false)
+    assert.equal(input.read(both, 3400).exit, false)
+    assert.equal(input.read(both, 4099).exit, false)
+    assert.equal(input.read(both, 4100).exit, true)
+    assert.equal(input.read(both, 5200).exit, false)
+  }
+})
+
+test('disconnect hands exit to the next player only after releasing an existing press', () => {
   const input = new PlayerNativeInput()
-  input.read(state(pad(0), pad(3)), 0)
-  for (const t of [200, 500, 800, 1100]) {
-    assert.equal(input.read(state(pad(0, 9), pad(3)), t).exit, false)
+  input.read(state(pad(8), pad(5)), 0)
+  input.read(state(pad(8, 9), pad(5)), 100)
+  input.read(state(pad(8, 9), pad(5, 9)), 900)
+  for (const t of [1000, 1600, 2400, 3200]) {
+    const frame = input.read(state(pad(5, 9), pad(1, 0)), t)
+    assert.equal(frame.exit, false)
+    assert.deepEqual(frame.state.pads, [pad(5, 9), pad(1, 0)])
   }
-  for (const t of [1400, 1700, 2000, 2300, 2600]) {
-    assert.equal(input.read(state(pad(0), pad(3, 9)), t).exit, false)
-  }
-  const held = input.read(state(pad(0), pad(3, 9)), 2900)
-  assert.equal(held.exit, true)
-  assert.deepEqual(held.state.pads, [pad(0), pad(3, 9)])
-  assert.equal(input.read(state(pad(0), pad(3, 9)), 4000).exit, false)
+  input.read(state(pad(5), pad(1)), 3300)
+  const held = state(pad(1), pad(5, 9))
+  assert.equal(input.read(held, 3400).exit, false)
+  assert.equal(input.read(held, 4200).exit, false)
+  assert.equal(input.read(held, 4900).exit, true)
 })
 
 test('Start joins in either order without seating a Steam-managed physical copy', () => {

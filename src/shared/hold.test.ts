@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { startHeld } from './hold.ts'
+import { PlayerExitHold, startHeld } from './hold.ts'
 
 const pressed = (index: number): { pressed: boolean }[] =>
   Array.from({ length: 17 }, (_, at) => ({ pressed: at === index }))
@@ -11,4 +11,18 @@ test('Start is read where the mapping puts it', () => {
   assert.equal(startHeld({ mapping: '', buttons: pressed(9) }), true)
   // Button 7 on a standard pad is the right trigger, not Start.
   assert.equal(startHeld({ mapping: 'standard', buttons: pressed(7) }), false)
+})
+
+test('Chromium exit follows the first connected slot and ignores a held Start on handoff', () => {
+  const hold = new PlayerExitHold()
+  const idle = { mapping: 'standard', buttons: pressed(-1) }
+  const start = { mapping: 'standard', buttons: pressed(9) }
+  assert.equal(hold.readBrowser([null, idle, start], 0), false)
+  assert.equal(hold.readBrowser([null, idle, start], 1600), false)
+  assert.equal(hold.readBrowser([null, null, start], 1700), false)
+  assert.equal(hold.readBrowser([null, null, start], 3300), false)
+  assert.equal(hold.readBrowser([idle, null, idle], 3400), false)
+  assert.equal(hold.readBrowser([idle, null, start], 3500), false)
+  assert.equal(hold.readBrowser([idle, null, start], 5000), true)
+  assert.equal(hold.readBrowser([], 5100), false)
 })
