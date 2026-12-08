@@ -224,7 +224,10 @@ export interface PendingSave {
     sizeBytes: number
     updatedAt: string
     emulator: string | null
-    /** Whether this device uploaded it; null when RomM recorded no origin. */
+    /**
+     * Whether this device is on it: holds the snapshot a channel's current is, or
+     * else uploaded it. Null when RomM recorded neither.
+     */
     fromThisDevice: boolean | null
     /** What that device is called — see `SaveAsset.originName`. */
     originName: string | null

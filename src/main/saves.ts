@@ -55,6 +55,7 @@ import {
   contentHashOf,
   deviceNamer,
   folderCopyOf,
+  heldByThisDevice,
   acceptsCopy,
   isFolderArchive,
   originIdOf,
@@ -797,7 +798,8 @@ export class SaveSync {
 
     for (const { kind, item, channel, localFile } of rows) {
       const originId = originIdOf(item)
-      const fromThisDevice = originId ? thisDevice.has(originId) : null
+      const fromThisDevice =
+        heldByThisDevice(item, thisDevice) ?? (originId ? thisDevice.has(originId) : null)
 
       assets.push({
         id: item.id,
@@ -1058,7 +1060,9 @@ export class SaveSync {
                   )
                 )
         const originId = existing ? originIdOf(existing) : null
-        const fromThisDevice = originId ? thisDevice.has(originId) : null
+        const fromThisDevice =
+          (existing ? heldByThisDevice(existing, thisDevice) : null) ??
+          (originId ? thisDevice.has(originId) : null)
         const state = existing ? await this.compare(asset, existing, fromThisDevice) : null
 
         if (state === 'synced') {

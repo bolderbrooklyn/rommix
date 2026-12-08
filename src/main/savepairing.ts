@@ -109,12 +109,15 @@ export function inChannels(
   saves: readonly RommSave[],
   channels: readonly RommChannel[]
 ): RommSave[] {
-  const currentOf = new Map<number, { label: string; snapshotId: number }>()
+  const currentOf = new Map<number, { label: string; snapshotId: number; heldBy: string[] }>()
   const withCurrent = new Set<string>()
   for (const channel of channels) {
     const id = channel.current?.save?.id
     if (id === undefined || !channel.current) continue
-    currentOf.set(id, { label: channel.label, snapshotId: channel.current.id })
+    const heldBy = (channel.current.held_by ?? []).flatMap((held) =>
+      held.device.id ? [held.device.id] : []
+    )
+    currentOf.set(id, { label: channel.label, snapshotId: channel.current.id, heldBy })
     withCurrent.add(channel.id)
   }
 
@@ -122,7 +125,12 @@ export function inChannels(
   for (const save of saves) {
     const current = currentOf.get(save.id)
     if (current !== undefined) {
-      kept.push({ ...save, slot: current.label, snapshot_id: current.snapshotId })
+      kept.push({
+        ...save,
+        slot: current.label,
+        snapshot_id: current.snapshotId,
+        held_by: current.heldBy
+      })
     } else if (!save.channel_id || !withCurrent.has(save.channel_id)) kept.push(save)
   }
   return kept
@@ -168,6 +176,24 @@ export function isFolderArchive(item: RommSave | RommState): boolean {
   // RomM stamps the time in and keeps the marker whichever channel the copy was
   // filed under, so the name still says who built it where the channel does not.
   return zip && (channelOf(item) === ROMMIX_CHANNEL || item.file_name.includes(ARCHIVE_MARKER))
+}
+
+/**
+ * Did this device last see this copy, as the copy's own record has it?
+ *
+ * For a snapshot a channel's current stands for, the server knows which of the
+ * user's devices play from it, and that is the question — the same one
+ * `SaveSyncState` asks of an upload's origin, answered by what a device holds
+ * rather than by who wrote it last. A device that pushed it holds it, and so
+ * does one that pulled it, which an origin cannot say. Null where the copy is no
+ * snapshot's and there is only the origin to go on.
+ */
+export function heldByThisDevice(
+  item: RommSave | RommState,
+  thisDevice: ReadonlySet<string>
+): boolean | null {
+  if (!('held_by' in item) || item.held_by === undefined) return null
+  return item.held_by.some((id) => thisDevice.has(id))
 }
 
 /**

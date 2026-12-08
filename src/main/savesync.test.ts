@@ -2577,8 +2577,10 @@ describe('the kinds Settings leaves out of sync', () => {
 })
 
 /** A channel as RomM lists it, holding `current` as its newest save. */
-function channel(fields: Partial<RommChannel> & { saveId?: number } = {}): RommChannel {
-  const { saveId, ...rest } = fields
+function channel(
+  fields: Partial<RommChannel> & { saveId?: number; heldBy?: string[] } = {}
+): RommChannel {
+  const { saveId, heldBy, ...rest } = fields
   return {
     id: 'c-1',
     label: 'default',
@@ -2590,7 +2592,11 @@ function channel(fields: Partial<RommChannel> & { saveId?: number } = {}): RommC
     current:
       saveId === undefined
         ? null
-        : ({ id: 41, save: { id: saveId } } as unknown as RommChannel['current']),
+        : ({
+            id: 41,
+            save: { id: saveId },
+            held_by: (heldBy ?? []).map((id) => ({ device: { id } }))
+          } as unknown as RommChannel['current']),
     ...rest
   }
 }
@@ -2732,6 +2738,49 @@ describe('on a server that keeps channels', () => {
 
     assert.deepEqual(fetched, [])
     assert.deepEqual(held, [41])
+  })
+
+  test('a current this device holds is its own to carry on from, whoever wrote it', async () => {
+    // The origin names the device that made the snapshot, which is not the
+    // one that last pulled it, so the held snapshot is what answers.
+    const { sync, target, saveDir, uploaded, pushed, store } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1', origin_device_id: 'the-other-console' })],
+      channels: [channel({ saveId: 5, heldBy: ['this-device'] })]
+    })
+    store.updateSettings({ deviceId: 'this-device' })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'played offline')
+    const when = new Date('2026-08-10T12:00:00.000Z')
+    utimesSync(path, when, when)
+
+    const result = await sync.drain(target, new Date('2026-08-10T11:00:00.000Z').getTime(), {
+      sendUnasked: true
+    })
+
+    assert.equal(result.sent, 1)
+    assert.equal(result.conflicts, 0)
+    assert.deepEqual(uploaded, [])
+    assert.equal(pushed.length, 1)
+  })
+
+  test("a current no device here holds is another device's, and is not written over", async () => {
+    const { sync, target, saveDir, pushed, store } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1', origin_device_id: 'this-device' })],
+      channels: [channel({ saveId: 5, heldBy: [] })]
+    })
+    store.updateSettings({ deviceId: 'this-device' })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'played offline')
+    const when = new Date('2026-08-10T12:00:00.000Z')
+    utimesSync(path, when, when)
+
+    const result = await sync.drain(target, new Date('2026-08-10T11:00:00.000Z').getTime(), {
+      sendUnasked: true
+    })
+
+    assert.equal(result.sent, 0)
+    assert.equal(result.conflicts, 1)
+    assert.deepEqual(pushed, [])
   })
 
   test('a save in no channel holds nothing', async () => {
