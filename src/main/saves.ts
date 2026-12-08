@@ -1390,7 +1390,8 @@ export class SaveSync {
   private toPull(
     kind: 'save' | 'state',
     usable: readonly (RommSave | RommState)[],
-    shared: string
+    shared: string,
+    folder = false
   ): { item: RommSave | RommState; channel: string | null }[] {
     if (kind === 'state') {
       return [...usable]
@@ -1403,6 +1404,13 @@ export class SaveSync {
     const held = channels.get(shared)
     const wanted = loose.map((item) => ({ item, channel: null as string | null }))
     if (held) wanted.unshift({ item: held, channel: shared })
+    // A folder archive RomMix built answers to this folder whichever channel it
+    // was filed under; `pullKind` keeps the newest of them.
+    if (folder) {
+      for (const [channel, item] of channels) {
+        if (channel !== shared && isFolderArchive(item)) wanted.push({ item, channel })
+      }
+    }
     return wanted
   }
 
@@ -1480,7 +1488,7 @@ export class SaveSync {
     // under no channel is one somebody set aside, and stays listed rather than
     // unpacked over the save being played.
     const saveChannel = channelFor(location)
-    const wanted = this.toPull(kind, fitting, saveChannel).filter(
+    const wanted = this.toPull(kind, fitting, saveChannel, location.match === 'directory').filter(
       (entry) => location.match !== 'prefix' || entry.channel === DEFAULT_CHANNEL
     )
     if (wanted.length === 0) return { written: 0, offered: remote.length, failed: 0 }

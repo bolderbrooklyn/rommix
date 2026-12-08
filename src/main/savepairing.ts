@@ -191,8 +191,8 @@ export function acceptsCopy(
 /**
  * The copy on the server a save folder answers to, or null where there is none.
  *
- * The newest this emulator could load, in a channel or not, and the one a pull
- * unpacks. A device on a RomMix from before the channel goes on sending
+ * The newest this emulator could load, in whichever channel or none, and the one
+ * a pull unpacks. A device on a RomMix from before the channel goes on sending
  * archives into none, so the channel alone can stand behind the copy that
  * counts: paired on it, a push reads progress made there as already seen. The
  * tag is asked because every emulator's archive of a game shares the one
@@ -203,14 +203,7 @@ export function folderCopyOf(
   tag: string,
   alsoAccepts?: readonly string[]
 ): RommSave | RommState | null {
-  const held = saves.filter((item) => {
-    const channel = channelOf(item)
-    return (
-      (channel === null || channel === ROMMIX_CHANNEL) &&
-      isFolderArchive(item) &&
-      acceptsCopy(tag, item, alsoAccepts)
-    )
-  })
+  const held = saves.filter((item) => isFolderArchive(item) && acceptsCopy(tag, item, alsoAccepts))
   return held.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0] ?? null
 }
 
