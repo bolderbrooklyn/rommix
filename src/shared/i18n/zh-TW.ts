@@ -663,6 +663,10 @@ export const zhTW: Catalog = {
   'saves.pushed_one': '已傳送 {count} 個檔案至 RomM',
   'saves.pushed_other': '已傳送 {count} 個檔案至 RomM',
   'saves.nothingSent': '未傳送任何內容',
+  'saves.branched':
+    '另一台裝置先儲存了，所以你的存檔在 RomM 上保留為分支，目前存檔仍是另一台裝置的。',
+  'saves.keepMine': '保留我的',
+  'saves.keepMineHint': '將此裝置的存檔設為 RomM 上的目前存檔。另一台裝置的存檔保留在歷史記錄中。',
   'saves.noAskAgain': '以後傳送存檔將不再詢問',
   'saves.deleted': '已刪除{where}的 {file}',
   'saves.retrodeckPcsx2':

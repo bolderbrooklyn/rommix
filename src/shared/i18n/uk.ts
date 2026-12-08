@@ -690,6 +690,11 @@ export const uk: Catalog = {
   'saves.pushed_one': '{count} файл надіслано в RomM',
   'saves.pushed_other': '{count} файлу надіслано в RomM',
   'saves.nothingSent': 'Нічого не надіслано',
+  'saves.branched':
+    'Інший пристрій зберіг раніше, тому ваше збереження записано в RomM як гілка, а поточним залишається збереження того пристрою.',
+  'saves.keepMine': 'Залишити моє',
+  'saves.keepMineHint':
+    'Зробити збереження цього пристрою поточним у RomM. Збереження іншого пристрою залишиться в історії.',
   'saves.noAskAgain': 'Збереження надсилатимуться без запиту',
   'saves.deleted': '{file} видалено {where}',
   'saves.retrodeckPcsx2':

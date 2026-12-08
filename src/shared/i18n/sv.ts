@@ -693,6 +693,11 @@ export const sv: Catalog = {
   'saves.pushed_one': '{count} fil skickad till RomM',
   'saves.pushed_other': '{count} filer skickade till RomM',
   'saves.nothingSent': 'Inget skickades',
+  'saves.branched':
+    'En annan enhet sparade först, så din sparfil lades på RomM som en gren och den andra enhetens är fortfarande den aktuella.',
+  'saves.keepMine': 'Behåll min',
+  'saves.keepMineHint':
+    'Gör den här enhetens sparfil till den aktuella på RomM. Den andra enhetens finns kvar i historiken.',
   'saves.noAskAgain': 'Sparfiler skickas utan att fråga',
   'saves.deleted': '{file} raderad {where}',
   'saves.retrodeckPcsx2':

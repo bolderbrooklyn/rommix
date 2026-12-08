@@ -116,6 +116,8 @@ function setUp(
     breakAfter?: number
     /** The server's channels, which is also what says it keeps them. */
     channels?: RommChannel[]
+    /** Whether every snapshot pushed loses a race and is kept as a branch. */
+    branches?: boolean
   } = {}
 ): {
   sync: SaveSync
@@ -130,13 +132,16 @@ function setUp(
   /** What went up as a snapshot, with the bytes. */
   pushed: {
     fileName: string
-    channel: { id: string | null; label: string; currentId: number | null }
+    channel: { id: string | null; label: string }
+    expectedCurrentId: number | null | undefined
     shape: string
     bytes: Buffer
   }[]
   deletedChannels: string[]
   /** The ids of the saves downloaded, in order. */
   fetched: number[]
+  /** The snapshots this device told the server it holds, in order. */
+  held: number[]
   store: Store
 } {
   const home = scratch()
@@ -151,6 +156,7 @@ function setUp(
   const pushed: ReturnType<typeof setUp>['pushed'] = []
   const deletedChannels: string[] = []
   const fetched: number[] = []
+  const held: number[] = []
 
   /** What the server hands over: a file's contents, or a zip of a folder. */
   const download = async (to: string): Promise<void> => {
@@ -184,7 +190,8 @@ function setUp(
     rom: async () => rom,
     channels: async () => options.channels ?? [],
     pushSnapshot: async (push: {
-      channel: { id: string | null; label: string; currentId: number | null }
+      channel: { id: string | null; label: string }
+      expectedCurrentId?: number | null
       fileName: string
       filePath: string
       shape: string
@@ -193,12 +200,17 @@ function setUp(
       pushed.push({
         fileName: push.fileName,
         channel: push.channel,
+        expectedCurrentId: push.expectedCurrentId,
         shape: push.shape,
         bytes: readFileSync(push.filePath)
       })
-      return { snapshot: { created_at: '2026-08-10T12:00:00.000Z' }, branched: false }
+      return {
+        snapshot: { created_at: '2026-08-10T12:00:00.000Z' },
+        branched: options.branches === true
+      }
     },
     deleteChannel: async (id: string) => void deletedChannels.push(id),
+    holdSnapshot: async (id: number) => void held.push(id),
     saves: async () => (options.serverSays ? refuse() : (options.saves ?? [])),
     states: async () => (options.serverSays ? refuse() : (options.states ?? [])),
     devices: async () => (options.serverSays ? refuse() : (options.devices ?? [])),
@@ -270,6 +282,7 @@ function setUp(
     pushed,
     deletedChannels,
     fetched,
+    held,
     store
   }
 }
@@ -2564,8 +2577,10 @@ describe('the kinds Settings leaves out of sync', () => {
 })
 
 /** A channel as RomM lists it, holding `current` as its newest save. */
-function channel(fields: Partial<RommChannel> & { saveId?: number } = {}): RommChannel {
-  const { saveId, ...rest } = fields
+function channel(
+  fields: Partial<RommChannel> & { saveId?: number; heldBy?: string[] } = {}
+): RommChannel {
+  const { saveId, heldBy, ...rest } = fields
   return {
     id: 'c-1',
     label: 'default',
@@ -2577,7 +2592,11 @@ function channel(fields: Partial<RommChannel> & { saveId?: number } = {}): RommC
     current:
       saveId === undefined
         ? null
-        : ({ id: 41, save: { id: saveId } } as unknown as RommChannel['current']),
+        : ({
+            id: 41,
+            save: { id: saveId },
+            held_by: (heldBy ?? []).map((id) => ({ device: { id } }))
+          } as unknown as RommChannel['current']),
     ...rest
   }
 }
@@ -2594,9 +2613,66 @@ describe('on a server that keeps channels', () => {
 
     assert.deepEqual(uploaded, [])
     assert.equal(pushed.length, 1)
-    assert.deepEqual(pushed[0].channel, { id: 'c-1', label: 'default', currentId: 41 })
+    assert.deepEqual(pushed[0].channel, { id: 'c-1', label: 'default' })
     assert.equal(pushed[0].shape, 'SINGLE')
     assert.equal(pushed[0].bytes.toString(), 'local')
+  })
+
+  test('a push leaves the expected current to the server', async () => {
+    // Naming the fresh current would make every push look up to date, and the
+    // server's only way to tell a device that played on an older save is what
+    // it was told the device holds.
+    const { sync, target, saveDir, pushed } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })]
+    })
+    writeFileSync(join(saveDir, 'Sonic the Hedgehog (USA).srm'), 'local')
+
+    await sync.pushSelected(target, [join(saveDir, 'Sonic the Hedgehog (USA).srm')])
+
+    assert.equal(pushed[0].expectedCurrentId, undefined)
+  })
+
+  test('keeping mine names the current as the one the push builds on', async () => {
+    const { sync, target, saveDir, pushed } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })]
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+
+    await sync.pushSelected(target, [path], undefined, true)
+
+    assert.equal(pushed[0].expectedCurrentId, 41)
+  })
+
+  test('keeping mine in a channel with no current expects none', async () => {
+    const { sync, target, saveDir, pushed } = setUp({
+      channels: [channel({ current_snapshot_id: null })]
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+
+    await sync.pushSelected(target, [path], undefined, true)
+
+    assert.equal(pushed[0].expectedCurrentId, null)
+  })
+
+  test('a save kept as a branch is reported, and not counted as sent', async () => {
+    const { sync, target, saveDir } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })],
+      branches: true
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+    const before = statSync(path).mtimeMs
+
+    const result = await sync.pushSelected(target, [path])
+
+    assert.equal(result.saves, 0)
+    assert.equal(result.branched, 1)
+    assert.equal(statSync(path).mtimeMs, before)
   })
 
   test('a game with no channel yet starts one under the shared label', async () => {
@@ -2605,7 +2681,7 @@ describe('on a server that keeps channels', () => {
 
     await sync.pushSelected(target, [join(saveDir, 'Sonic the Hedgehog (USA).srm')])
 
-    assert.deepEqual(pushed[0].channel, { id: null, label: 'default', currentId: null })
+    assert.deepEqual(pushed[0].channel, { id: null, label: 'default' })
   })
 
   test('a state is still sent the way it always was', async () => {
@@ -2659,6 +2735,85 @@ describe('on a server that keeps channels', () => {
       [[5, 'default']]
     )
     assert.ok(assets[0].localPath)
+  })
+
+  test('a pull tells the server which snapshot this device now holds', async () => {
+    const { sync, target, fetched, held } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })]
+    })
+
+    await sync.pullNow(target)
+
+    assert.deepEqual(fetched, [5])
+    assert.deepEqual(held, [41])
+  })
+
+  test('a copy already here is held too, having been adopted rather than fetched', async () => {
+    const { sync, target, saveDir, fetched, held } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1', updated_at: '2026-08-01T12:00:00.000Z' })],
+      channels: [channel({ saveId: 5 })]
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+    const when = new Date('2026-08-02T12:00:00.000Z')
+    utimesSync(path, when, when)
+
+    await sync.pullNow(target)
+
+    assert.deepEqual(fetched, [])
+    assert.deepEqual(held, [41])
+  })
+
+  test('a current this device holds is its own to carry on from, whoever wrote it', async () => {
+    // The origin names the device that made the snapshot, which is not the
+    // one that last pulled it, so the held snapshot is what answers.
+    const { sync, target, saveDir, uploaded, pushed, store } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1', origin_device_id: 'the-other-console' })],
+      channels: [channel({ saveId: 5, heldBy: ['this-device'] })]
+    })
+    store.updateSettings({ deviceId: 'this-device' })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'played offline')
+    const when = new Date('2026-08-10T12:00:00.000Z')
+    utimesSync(path, when, when)
+
+    const result = await sync.drain(target, new Date('2026-08-10T11:00:00.000Z').getTime(), {
+      sendUnasked: true
+    })
+
+    assert.equal(result.sent, 1)
+    assert.equal(result.conflicts, 0)
+    assert.deepEqual(uploaded, [])
+    assert.equal(pushed.length, 1)
+  })
+
+  test("a current no device here holds is another device's, and is not written over", async () => {
+    const { sync, target, saveDir, pushed, store } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1', origin_device_id: 'this-device' })],
+      channels: [channel({ saveId: 5, heldBy: [] })]
+    })
+    store.updateSettings({ deviceId: 'this-device' })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'played offline')
+    const when = new Date('2026-08-10T12:00:00.000Z')
+    utimesSync(path, when, when)
+
+    const result = await sync.drain(target, new Date('2026-08-10T11:00:00.000Z').getTime(), {
+      sendUnasked: true
+    })
+
+    assert.equal(result.sent, 0)
+    assert.equal(result.conflicts, 1)
+    assert.deepEqual(pushed, [])
+  })
+
+  test('a save in no channel holds nothing', async () => {
+    const { sync, target, held } = setUp({ saves: [save({ id: 5 })], channels: [] })
+
+    await sync.pullNow(target)
+
+    assert.deepEqual(held, [])
   })
 
   test('deleting a save from the server deletes the channel that holds it', async () => {

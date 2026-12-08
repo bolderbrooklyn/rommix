@@ -690,6 +690,11 @@ export const be: Catalog = {
   'saves.pushed_one': '{count} файл адпраўлены ў RomM',
   'saves.pushed_other': '{count} файла адпраўлена ў RomM',
   'saves.nothingSent': 'Нічога не адпраўлена',
+  'saves.branched':
+    'Іншая прылада захавала раней, таму ваша копія захавана на RomM як гілка, а бягучай застаецца копія той прылады.',
+  'saves.keepMine': 'Пакінуць маё',
+  'saves.keepMineHint':
+    'Зрабіць захаванне гэтай прылады бягучым на RomM. Захаванне іншай прылады застанецца ў гісторыі.',
   'saves.noAskAgain': 'Захаванні будуць адпраўляцца без запыту',
   'saves.deleted': '{file} выдалены {where}',
   'saves.retrodeckPcsx2':

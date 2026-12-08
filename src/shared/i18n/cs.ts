@@ -688,6 +688,11 @@ export const cs: Catalog = {
   'saves.pushed_one': 'Do RomM odeslán {count} soubor',
   'saves.pushed_other': 'Do RomM odesláno {count} souborů',
   'saves.nothingSent': 'Nic nebylo odesláno',
+  'saves.branched':
+    'Jiné zařízení uložilo dřív, proto byl váš save na RomM uložen jako větev a aktuální zůstává save druhého zařízení.',
+  'saves.keepMine': 'Ponechat můj',
+  'saves.keepMineHint':
+    'Udělá ze save tohoto zařízení aktuální na RomM. Save druhého zařízení zůstane v historii.',
   'saves.noAskAgain': 'Uložené pozice se budou odesílat bez dotazu',
   'saves.deleted': '{file} smazán {where}',
   'saves.retrodeckPcsx2':

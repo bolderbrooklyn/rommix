@@ -171,6 +171,13 @@ export interface SaveSyncResult {
    * disk. Always zero for a pull, which has no such half-state.
    */
   failed: number
+  /**
+   * Saves RomM kept as a branch, on a push, because another device had pushed
+   * first. Nothing is lost, but the server's current is still the other
+   * device's, so a push that reports some is not one that brought the servers
+   * together. Absent on a pull.
+   */
+  branched?: number
   /** Set when the emulator's save layout is not one RomMix can sync per game. */
   skippedReason: string | null
 }
@@ -217,7 +224,10 @@ export interface PendingSave {
     sizeBytes: number
     updatedAt: string
     emulator: string | null
-    /** Whether this device uploaded it; null when RomM recorded no origin. */
+    /**
+     * Whether this device is on it: holds the snapshot a channel's current is, or
+     * else uploaded it. Null when RomM recorded neither.
+     */
     fromThisDevice: boolean | null
     /** What that device is called — see `SaveAsset.originName`. */
     originName: string | null

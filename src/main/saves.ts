@@ -36,7 +36,6 @@ import { realHome } from './xdg.ts'
 import { log } from './log.ts'
 import { fileSystemEnvironment } from './saveenv.ts'
 import {
-  acceptsTag,
   keepBackup,
   localTag,
   primarySave,
@@ -56,6 +55,8 @@ import {
   contentHashOf,
   deviceNamer,
   folderCopyOf,
+  heldByThisDevice,
+  acceptsCopy,
   isFolderArchive,
   originIdOf,
   pairsOnName,
@@ -199,6 +200,15 @@ async function sizeOfAsset(asset: LocalAsset): Promise<number> {
   let total = 0
   for (const root of rootsOf(asset)) total += await sizeOf(root, asset.isDirectory === true)
   return total
+}
+
+/** What one push moved, and what it could not move without a decision. */
+interface PushCount {
+  saves: number
+  states: number
+  failed: number
+  /** Saves RomM kept as a branch because another device had pushed first. */
+  branched: number
 }
 
 /** Everything needed to ask a descriptor where this game's saves are. */
@@ -788,7 +798,8 @@ export class SaveSync {
 
     for (const { kind, item, channel, localFile } of rows) {
       const originId = originIdOf(item)
-      const fromThisDevice = originId ? thisDevice.has(originId) : null
+      const fromThisDevice =
+        heldByThisDevice(item, thisDevice) ?? (originId ? thisDevice.has(originId) : null)
 
       assets.push({
         id: item.id,
@@ -808,7 +819,7 @@ export class SaveSync {
         sizeBytes: item.file_size_bytes,
         emulator: item.emulator,
         forAnotherEmulator:
-          (byTag[kind] && tag !== null && !acceptsTag(tag, item.emulator, alsoAccepts)) ||
+          (byTag[kind] && tag !== null && !acceptsCopy(tag, item, alsoAccepts)) ||
           cannotLand(kind, item),
         localPath: localFile?.path ?? null,
         localModifiedAt: localFile ? new Date(localFile.mtimeMs).toISOString() : null,
@@ -1049,7 +1060,9 @@ export class SaveSync {
                   )
                 )
         const originId = existing ? originIdOf(existing) : null
-        const fromThisDevice = originId ? thisDevice.has(originId) : null
+        const fromThisDevice =
+          (existing ? heldByThisDevice(existing, thisDevice) : null) ??
+          (originId ? thisDevice.has(originId) : null)
         const state = existing ? await this.compare(asset, existing, fromThisDevice) : null
 
         if (state === 'synced') {
@@ -1180,9 +1193,12 @@ export class SaveSync {
   async pushSelected(
     target: SaveTarget,
     chosen: readonly string[],
-    onProgress?: (progress: SaveProgress) => void
+    onProgress?: (progress: SaveProgress) => void,
+    keepMine = false
   ): Promise<SaveSyncResult> {
-    return this.oneAtATime(target.rom.id, () => this.sendChosen(target, chosen, onProgress))
+    return this.oneAtATime(target.rom.id, () =>
+      this.sendChosen(target, chosen, onProgress, keepMine)
+    )
   }
 
   /**
@@ -1194,7 +1210,8 @@ export class SaveSync {
   private async sendChosen(
     target: SaveTarget,
     chosen: readonly string[],
-    onProgress?: (progress: SaveProgress) => void
+    onProgress?: (progress: SaveProgress) => void,
+    keepMine = false
   ): Promise<SaveSyncResult> {
     const paths = this.locate(target)
     const wanted = new Set(chosen)
@@ -1221,7 +1238,7 @@ export class SaveSync {
       })
     }
 
-    const moved = await this.sendBatches(target, batches, onProgress)
+    const moved = await this.sendBatches(target, batches, onProgress, keepMine)
 
     // A file the dialog offered that the scan no longer finds is how an
     // approved save silently fails to arrive, and nothing else would say so.
@@ -1390,7 +1407,8 @@ export class SaveSync {
   private toPull(
     kind: 'save' | 'state',
     usable: readonly (RommSave | RommState)[],
-    shared: string
+    shared: string,
+    folder = false
   ): { item: RommSave | RommState; channel: string | null }[] {
     if (kind === 'state') {
       return [...usable]
@@ -1403,7 +1421,33 @@ export class SaveSync {
     const held = channels.get(shared)
     const wanted = loose.map((item) => ({ item, channel: null as string | null }))
     if (held) wanted.unshift({ item: held, channel: shared })
+    // A folder archive RomMix built answers to this folder whichever channel it
+    // was filed under; `pullKind` keeps the newest of them.
+    if (folder) {
+      for (const [channel, item] of channels) {
+        if (channel !== shared && isFolderArchive(item)) wanted.push({ item, channel })
+      }
+    }
     return wanted
+  }
+
+  /**
+   * Tell the server this device now has the snapshot a copy stands for.
+   *
+   * Called for a copy that came down and for one found already here alike: both
+   * leave the device on that snapshot, and the server judges the next push
+   * against what it was told. A failure is logged and left, since the bytes are
+   * where they belong and the worst a missed hold costs is a push that reads as
+   * made from an older save, which the server keeps as a branch.
+   */
+  private async hold(item: RommSave | RommState): Promise<void> {
+    if (!('snapshot_id' in item) || item.snapshot_id === undefined) return
+    await this.client.holdSnapshot(item.snapshot_id).catch((cause) => {
+      log.warn('saves', 'could not tell the server which snapshot this device holds', {
+        snapshotId: item.snapshot_id,
+        cause: String(cause)
+      })
+    })
   }
 
   private async pullKind(
@@ -1451,7 +1495,7 @@ export class SaveSync {
      */
     const tag = this.tagFor(paths, target)
     const usable = this.tagDecides(kind, location)
-      ? remote.filter((item) => acceptsTag(tag, item.emulator, paths.alsoAccepts))
+      ? remote.filter((item) => acceptsCopy(tag, item, paths.alsoAccepts))
       : remote
     // What was left, and why. A pull that brings nothing down is otherwise a
     // count of zero against a screen that is still listing the file, which reads
@@ -1480,7 +1524,7 @@ export class SaveSync {
     // under no channel is one somebody set aside, and stays listed rather than
     // unpacked over the save being played.
     const saveChannel = channelFor(location)
-    const wanted = this.toPull(kind, fitting, saveChannel).filter(
+    const wanted = this.toPull(kind, fitting, saveChannel, location.match === 'directory').filter(
       (entry) => location.match !== 'prefix' || entry.channel === DEFAULT_CHANNEL
     )
     if (wanted.length === 0) return { written: 0, offered: remote.length, failed: 0 }
@@ -1611,7 +1655,10 @@ export class SaveSync {
       const landed = archive
         ? this.newestOf(location) || undefined
         : (match?.mtimeMs ?? (await stat(destination).catch(() => null))?.mtimeMs)
-      if (landed !== undefined && landed >= remoteTime - SYNC_TOLERANCE_MS) continue
+      if (landed !== undefined && landed >= remoteTime - SYNC_TOLERANCE_MS) {
+        await this.hold(item)
+        continue
+      }
 
       /**
        * The clocks say fetch it. The bytes get the last word.
@@ -1635,6 +1682,7 @@ export class SaveSync {
           path: match.path
         })
         await stampMtime(match.path, remoteTime)
+        await this.hold(item)
         continue
       }
 
@@ -1667,6 +1715,7 @@ export class SaveSync {
           )
         }
         written += 1
+        await this.hold(item)
         log.info('saves', `${kind} pulled`, {
           romId: target.rom.id,
           id: item.id,
@@ -1840,12 +1889,9 @@ export class SaveSync {
    * Push saves and states written during the session back to RomM.
    * `since` is the launch timestamp, so untouched files are left alone.
    */
-  async push(
-    target: SaveTarget,
-    since: number
-  ): Promise<{ saves: number; states: number; failed: number }> {
+  async push(target: SaveTarget, since: number): Promise<PushCount> {
     return this.oneAtATime(target.rom.id, async () => {
-      if (!this.store.settings.syncSavesUp) return { saves: 0, states: 0, failed: 0 }
+      if (!this.store.settings.syncSavesUp) return { saves: 0, states: 0, failed: 0, branched: 0 }
       return this.upload(target, this.locate(target), since)
     })
   }
@@ -1863,7 +1909,7 @@ export class SaveSync {
     paths: SavePaths,
     since: number,
     onProgress?: (progress: SaveProgress) => void
-  ): Promise<{ saves: number; states: number; failed: number }> {
+  ): Promise<PushCount> {
     const batches = [
       await this.pendingUploads(target, paths, 'save', since),
       await this.pendingUploads(target, paths, 'state', since)
@@ -1902,11 +1948,12 @@ export class SaveSync {
   private async sendBatches(
     target: SaveTarget,
     batches: readonly UploadBatch[],
-    onProgress?: (progress: SaveProgress) => void
-  ): Promise<{ saves: number; states: number; failed: number }> {
+    onProgress?: (progress: SaveProgress) => void,
+    keepMine = false
+  ): Promise<PushCount> {
     const total = batches.reduce((count, batch) => count + batch.assets.length, 0)
     const run = progressRun(target.rom.id, 'push', total, onProgress)
-    const moved = { saves: 0, states: 0, failed: 0 }
+    const moved: PushCount = { saves: 0, states: 0, failed: 0, branched: 0 }
 
     for (const batch of batches) {
       if (batch.assets.length === 0) continue
@@ -1917,11 +1964,13 @@ export class SaveSync {
         batch.tag,
         batch.primary,
         batch.channel,
-        run
+        run,
+        keepMine
       )
       if (batch.kind === 'save') moved.saves += count.sent
       else moved.states += count.sent
       moved.failed += count.failed
+      moved.branched += count.branched
     }
     return moved
   }
@@ -1940,10 +1989,12 @@ export class SaveSync {
     tag: string,
     primary: string | null,
     sharedChannel: string,
-    run?: SaveRun
-  ): Promise<{ sent: number; failed: number }> {
+    run?: SaveRun,
+    keepMine = false
+  ): Promise<{ sent: number; failed: number; branched: number }> {
     let uploaded = 0
     let failed = 0
+    let branched = 0
 
     for (const asset of assets) {
       // A directory save is zipped first; the archive is what the server holds.
@@ -1977,8 +2028,19 @@ export class SaveSync {
         const channel = channelToSend(asset.fileName, primary, sharedChannel)
         const sent =
           kind === 'save'
-            ? await this.uploadSaveTo(target, channel, payload, asset, tag)
+            ? await this.uploadSaveTo(target, channel, payload, asset, tag, keepMine)
             : await this.client.uploadState(target.rom.id, payload, asset.fileName, tag)
+        if ('branched' in sent && sent.branched) {
+          // Not the server's current, so not stamped as if it were: the file
+          // stays newer here than what RomM answers to, and the copy another
+          // device made first is still the one a pull would bring down.
+          branched += 1
+          log.warn('saves', 'another device pushed first, so this save was kept as a branch', {
+            romId: target.rom.id,
+            fileName: asset.fileName
+          })
+          continue
+        }
         uploaded += 1
         await this.stampUploaded(asset, Date.parse(sent.updated_at))
       } catch (cause) {
@@ -2000,15 +2062,18 @@ export class SaveSync {
         run?.moved()
       }
     }
-    return { sent: uploaded, failed }
+    return { sent: uploaded, failed, branched }
   }
 
   /**
    * Send one save, into its channel where the server keeps them.
    *
-   * A save bound for a channel goes as the channel's next snapshot, built on the
-   * current this device just saw, so a push that races another device is kept as
-   * a branch rather than written over it. Everything else — a save that goes
+   * A save bound for a channel goes as the channel's next snapshot, and the
+   * server judges it against what this device holds, so a push that races
+   * another device is kept as a branch rather than written over it. `keepMine` is
+   * a person's answer to that: the push names the current as the one it builds
+   * on, which lands it on top, and what the other device wrote stays in the
+   * channel's history. Everything else — a save that goes
    * into no channel, or any save to a server that predates them — is the plain
    * upload, which RomM files under the slot of the same name.
    */
@@ -2017,8 +2082,9 @@ export class SaveSync {
     channel: string | null,
     payload: string,
     asset: LocalAsset,
-    tag: string
-  ): Promise<{ updated_at: string }> {
+    tag: string,
+    keepMine = false
+  ): Promise<{ updated_at: string; branched?: boolean }> {
     const legacy = (): Promise<{ updated_at: string }> =>
       this.client.uploadSave(
         target.rom.id,
@@ -2034,19 +2100,16 @@ export class SaveSync {
     const existing = (await this.client.channels([file.id])).find(
       (candidate) => candidate.is_own && !candidate.is_hardcore && channelNamed(candidate, channel)
     )
-    const { snapshot } = await this.client.pushSnapshot({
+    const { snapshot, branched } = await this.client.pushSnapshot({
       romFileId: file.id,
-      channel: {
-        id: existing?.id ?? null,
-        label: channel,
-        currentId: existing?.current_snapshot_id ?? null
-      },
+      channel: { id: existing?.id ?? null, label: channel },
+      ...(keepMine ? { expectedCurrentId: existing?.current_snapshot_id ?? null } : {}),
       filePath: payload,
       fileName: asset.fileName,
       shape: asset.isDirectory ? 'FOLDER' : 'SINGLE',
       emulator: tag
     })
-    return { updated_at: snapshot.created_at }
+    return { updated_at: snapshot.created_at, branched }
   }
 
   /**

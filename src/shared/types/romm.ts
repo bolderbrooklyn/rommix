@@ -496,6 +496,18 @@ export interface RommSave {
   /** The channel this copy is a snapshot of, on a server that keeps them. */
   channel_id?: string | null
   /**
+   * The snapshot a channel's current is, set by `inChannels` on the copy that
+   * stands for it. What a device tells the server it holds, so it is the id a
+   * pull holds and not this row's own.
+   */
+  snapshot_id?: number
+  /**
+   * The ids of this user's devices playing from that snapshot, set with
+   * `snapshot_id`. Present and empty is a snapshot no device here holds, which
+   * is not the same as a row that is not a snapshot's at all.
+   */
+  held_by?: string[]
+  /**
    * md5 of the stored file, which is how two ends agree without a clock.
    *
    * Every comparison beside it is between a local mtime and an `updated_at`
@@ -534,6 +546,8 @@ export interface RommSnapshot {
   device: { id: string | null; name: string | null; is_own: boolean } | null
   emulator: string | null
   is_hardcore: boolean
+  /** The viewer's own devices that play from this snapshot. */
+  held_by?: { device: { id: string | null } }[]
   created_at: string
   save: RommSnapshotSave | null
 }

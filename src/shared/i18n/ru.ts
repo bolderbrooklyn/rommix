@@ -690,6 +690,11 @@ export const ru: Catalog = {
   'saves.pushed_one': '{count} файл отправлен в RomM',
   'saves.pushed_other': '{count} файла отправлено в RomM',
   'saves.nothingSent': 'Ничего не отправлено',
+  'saves.branched':
+    'Другое устройство сохранилось раньше, поэтому ваше сохранение записано в RomM как ветка, а текущим остаётся сохранение того устройства.',
+  'saves.keepMine': 'Оставить моё',
+  'saves.keepMineHint':
+    'Сделать сохранение этого устройства текущим в RomM. Сохранение другого устройства останется в истории.',
   'saves.noAskAgain': 'Сохранения будут отправляться без запроса',
   'saves.deleted': '{file} удалён {where}',
   'saves.retrodeckPcsx2':

@@ -687,6 +687,11 @@ export const ja: Catalog = {
   'saves.pushed_one': '{count} ファイルを RomM に送信',
   'saves.pushed_other': '{count} ファイルを RomM に送信',
   'saves.nothingSent': '送信は行いませんでした',
+  'saves.branched':
+    '別のデバイスが先に保存したため、このセーブは RomM にブランチとして保存され、現在のセーブは他のデバイスのものです。',
+  'saves.keepMine': '自分のを残す',
+  'saves.keepMineHint':
+    'このデバイスのセーブを RomM の現在のセーブにします。他のデバイスのセーブは履歴に残ります。',
   'saves.noAskAgain': '今後は確認せずセーブを送信します',
   'saves.deleted': '{where} から {file} を削除',
   'saves.retrodeckPcsx2':
