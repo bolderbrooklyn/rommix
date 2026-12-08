@@ -24,6 +24,12 @@
 export interface RommHeartbeat {
   SYSTEM?: { VERSION?: string }
   EMULATION?: RommEmulation
+  /**
+   * Present on a server that keeps saves as channels. Released servers name
+   * their retention settings here and not a flag, so `SNAPSHOTS` is read where
+   * a server sends it and the settings are what say the feature is there.
+   */
+  SAVE_SYNC?: { SNAPSHOTS?: boolean; SNAPSHOT_RETENTION?: number }
 }
 
 /** `HeartbeatResponse.EMULATION` (`EmulationDict`). */
@@ -476,6 +482,8 @@ export interface RommSave {
   download_path: string
   emulator: string | null
   slot: string | null
+  /** The channel this copy is a snapshot of, on a server that keeps them. */
+  channel_id?: string | null
   /**
    * md5 of the stored file, which is how two ends agree without a clock.
    *
@@ -489,6 +497,53 @@ export interface RommSave {
   origin_device_id?: string | null
   created_at: string
   updated_at: string
+}
+
+/** `SaveShape`: how a save unit travels. */
+export type RommSaveShape = 'SINGLE' | 'MULTI' | 'FOLDER'
+
+/** `SaveFormat`: whose layout the bytes are in. */
+export type RommSaveFormat = 'neutral' | 'native'
+
+/** `SnapshotSaveSchema`: the save a snapshot holds. */
+export interface RommSnapshotSave {
+  id: number
+  file_name: string
+  file_size_bytes: number
+  content_hash: string | null
+  emulator: string | null
+  download_path: string
+}
+
+/** `SnapshotSchema`, of which RomMix reads the save and who wrote it. */
+export interface RommSnapshot {
+  id: number
+  kind: 'channel' | 'archival' | 'branch'
+  channel_id: string | null
+  device: { id: string | null; name: string | null; is_own: boolean } | null
+  emulator: string | null
+  is_hardcore: boolean
+  created_at: string
+  save: RommSnapshotSave | null
+}
+
+/** GET /api/channels (`ChannelSchema`): one playthrough of a ROM file. */
+export interface RommChannel {
+  id: string
+  label: string
+  is_own: boolean
+  is_hardcore: boolean
+  current_snapshot_id: number | null
+  rom_file_id: number | null
+  updated_at: string
+  current: RommSnapshot | null
+}
+
+/** 409 from POST /api/snapshots (`SnapshotConflictSchema`). */
+export interface RommSnapshotConflict {
+  current: RommSnapshot | null
+  branch: RommSnapshot
+  reason: 'moved' | 'moved_from_older'
 }
 
 /** GET /api/states (`StateSchema`). */
