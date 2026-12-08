@@ -2633,6 +2633,31 @@ describe('on a server that keeps channels', () => {
     assert.equal(pushed[0].expectedCurrentId, undefined)
   })
 
+  test('keeping mine names the current as the one the push builds on', async () => {
+    const { sync, target, saveDir, pushed } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })]
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+
+    await sync.pushSelected(target, [path], undefined, true)
+
+    assert.equal(pushed[0].expectedCurrentId, 41)
+  })
+
+  test('keeping mine in a channel with no current expects none', async () => {
+    const { sync, target, saveDir, pushed } = setUp({
+      channels: [channel({ current_snapshot_id: null })]
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+
+    await sync.pushSelected(target, [path], undefined, true)
+
+    assert.equal(pushed[0].expectedCurrentId, null)
+  })
+
   test('a save kept as a branch is reported, and not counted as sent', async () => {
     const { sync, target, saveDir } = setUp({
       saves: [save({ id: 5, channel_id: 'c-1' })],

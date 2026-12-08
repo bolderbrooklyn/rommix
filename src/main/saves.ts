@@ -1193,9 +1193,12 @@ export class SaveSync {
   async pushSelected(
     target: SaveTarget,
     chosen: readonly string[],
-    onProgress?: (progress: SaveProgress) => void
+    onProgress?: (progress: SaveProgress) => void,
+    keepMine = false
   ): Promise<SaveSyncResult> {
-    return this.oneAtATime(target.rom.id, () => this.sendChosen(target, chosen, onProgress))
+    return this.oneAtATime(target.rom.id, () =>
+      this.sendChosen(target, chosen, onProgress, keepMine)
+    )
   }
 
   /**
@@ -1207,7 +1210,8 @@ export class SaveSync {
   private async sendChosen(
     target: SaveTarget,
     chosen: readonly string[],
-    onProgress?: (progress: SaveProgress) => void
+    onProgress?: (progress: SaveProgress) => void,
+    keepMine = false
   ): Promise<SaveSyncResult> {
     const paths = this.locate(target)
     const wanted = new Set(chosen)
@@ -1234,7 +1238,7 @@ export class SaveSync {
       })
     }
 
-    const moved = await this.sendBatches(target, batches, onProgress)
+    const moved = await this.sendBatches(target, batches, onProgress, keepMine)
 
     // A file the dialog offered that the scan no longer finds is how an
     // approved save silently fails to arrive, and nothing else would say so.
@@ -1944,7 +1948,8 @@ export class SaveSync {
   private async sendBatches(
     target: SaveTarget,
     batches: readonly UploadBatch[],
-    onProgress?: (progress: SaveProgress) => void
+    onProgress?: (progress: SaveProgress) => void,
+    keepMine = false
   ): Promise<PushCount> {
     const total = batches.reduce((count, batch) => count + batch.assets.length, 0)
     const run = progressRun(target.rom.id, 'push', total, onProgress)
@@ -1959,7 +1964,8 @@ export class SaveSync {
         batch.tag,
         batch.primary,
         batch.channel,
-        run
+        run,
+        keepMine
       )
       if (batch.kind === 'save') moved.saves += count.sent
       else moved.states += count.sent
@@ -1983,7 +1989,8 @@ export class SaveSync {
     tag: string,
     primary: string | null,
     sharedChannel: string,
-    run?: SaveRun
+    run?: SaveRun,
+    keepMine = false
   ): Promise<{ sent: number; failed: number; branched: number }> {
     let uploaded = 0
     let failed = 0
@@ -2021,7 +2028,7 @@ export class SaveSync {
         const channel = channelToSend(asset.fileName, primary, sharedChannel)
         const sent =
           kind === 'save'
-            ? await this.uploadSaveTo(target, channel, payload, asset, tag)
+            ? await this.uploadSaveTo(target, channel, payload, asset, tag, keepMine)
             : await this.client.uploadState(target.rom.id, payload, asset.fileName, tag)
         if ('branched' in sent && sent.branched) {
           // Not the server's current, so not stamped as if it were: the file
@@ -2061,9 +2068,12 @@ export class SaveSync {
   /**
    * Send one save, into its channel where the server keeps them.
    *
-   * A save bound for a channel goes as the channel's next snapshot, built on the
-   * current this device just saw, so a push that races another device is kept as
-   * a branch rather than written over it. Everything else — a save that goes
+   * A save bound for a channel goes as the channel's next snapshot, and the
+   * server judges it against what this device holds, so a push that races
+   * another device is kept as a branch rather than written over it. `keepMine` is
+   * a person's answer to that: the push names the current as the one it builds
+   * on, which lands it on top, and what the other device wrote stays in the
+   * channel's history. Everything else — a save that goes
    * into no channel, or any save to a server that predates them — is the plain
    * upload, which RomM files under the slot of the same name.
    */
@@ -2072,7 +2082,8 @@ export class SaveSync {
     channel: string | null,
     payload: string,
     asset: LocalAsset,
-    tag: string
+    tag: string,
+    keepMine = false
   ): Promise<{ updated_at: string; branched?: boolean }> {
     const legacy = (): Promise<{ updated_at: string }> =>
       this.client.uploadSave(
@@ -2092,6 +2103,7 @@ export class SaveSync {
     const { snapshot, branched } = await this.client.pushSnapshot({
       romFileId: file.id,
       channel: { id: existing?.id ?? null, label: channel },
+      ...(keepMine ? { expectedCurrentId: existing?.current_snapshot_id ?? null } : {}),
       filePath: payload,
       fileName: asset.fileName,
       shape: asset.isDirectory ? 'FOLDER' : 'SINGLE',
