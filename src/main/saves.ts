@@ -201,6 +201,15 @@ async function sizeOfAsset(asset: LocalAsset): Promise<number> {
   return total
 }
 
+/** What one push moved, and what it could not move without a decision. */
+interface PushCount {
+  saves: number
+  states: number
+  failed: number
+  /** Saves RomM kept as a branch because another device had pushed first. */
+  branched: number
+}
+
 /** Everything needed to ask a descriptor where this game's saves are. */
 export interface SaveTarget {
   rom: RommRom
@@ -1872,12 +1881,9 @@ export class SaveSync {
    * Push saves and states written during the session back to RomM.
    * `since` is the launch timestamp, so untouched files are left alone.
    */
-  async push(
-    target: SaveTarget,
-    since: number
-  ): Promise<{ saves: number; states: number; failed: number }> {
+  async push(target: SaveTarget, since: number): Promise<PushCount> {
     return this.oneAtATime(target.rom.id, async () => {
-      if (!this.store.settings.syncSavesUp) return { saves: 0, states: 0, failed: 0 }
+      if (!this.store.settings.syncSavesUp) return { saves: 0, states: 0, failed: 0, branched: 0 }
       return this.upload(target, this.locate(target), since)
     })
   }
@@ -1895,7 +1901,7 @@ export class SaveSync {
     paths: SavePaths,
     since: number,
     onProgress?: (progress: SaveProgress) => void
-  ): Promise<{ saves: number; states: number; failed: number }> {
+  ): Promise<PushCount> {
     const batches = [
       await this.pendingUploads(target, paths, 'save', since),
       await this.pendingUploads(target, paths, 'state', since)
@@ -1935,10 +1941,10 @@ export class SaveSync {
     target: SaveTarget,
     batches: readonly UploadBatch[],
     onProgress?: (progress: SaveProgress) => void
-  ): Promise<{ saves: number; states: number; failed: number }> {
+  ): Promise<PushCount> {
     const total = batches.reduce((count, batch) => count + batch.assets.length, 0)
     const run = progressRun(target.rom.id, 'push', total, onProgress)
-    const moved = { saves: 0, states: 0, failed: 0 }
+    const moved: PushCount = { saves: 0, states: 0, failed: 0, branched: 0 }
 
     for (const batch of batches) {
       if (batch.assets.length === 0) continue
@@ -1954,6 +1960,7 @@ export class SaveSync {
       if (batch.kind === 'save') moved.saves += count.sent
       else moved.states += count.sent
       moved.failed += count.failed
+      moved.branched += count.branched
     }
     return moved
   }
@@ -1973,9 +1980,10 @@ export class SaveSync {
     primary: string | null,
     sharedChannel: string,
     run?: SaveRun
-  ): Promise<{ sent: number; failed: number }> {
+  ): Promise<{ sent: number; failed: number; branched: number }> {
     let uploaded = 0
     let failed = 0
+    let branched = 0
 
     for (const asset of assets) {
       // A directory save is zipped first; the archive is what the server holds.
@@ -2011,6 +2019,17 @@ export class SaveSync {
           kind === 'save'
             ? await this.uploadSaveTo(target, channel, payload, asset, tag)
             : await this.client.uploadState(target.rom.id, payload, asset.fileName, tag)
+        if ('branched' in sent && sent.branched) {
+          // Not the server's current, so not stamped as if it were: the file
+          // stays newer here than what RomM answers to, and the copy another
+          // device made first is still the one a pull would bring down.
+          branched += 1
+          log.warn('saves', 'another device pushed first, so this save was kept as a branch', {
+            romId: target.rom.id,
+            fileName: asset.fileName
+          })
+          continue
+        }
         uploaded += 1
         await this.stampUploaded(asset, Date.parse(sent.updated_at))
       } catch (cause) {
@@ -2032,7 +2051,7 @@ export class SaveSync {
         run?.moved()
       }
     }
-    return { sent: uploaded, failed }
+    return { sent: uploaded, failed, branched }
   }
 
   /**
@@ -2050,7 +2069,7 @@ export class SaveSync {
     payload: string,
     asset: LocalAsset,
     tag: string
-  ): Promise<{ updated_at: string }> {
+  ): Promise<{ updated_at: string; branched?: boolean }> {
     const legacy = (): Promise<{ updated_at: string }> =>
       this.client.uploadSave(
         target.rom.id,
@@ -2066,19 +2085,15 @@ export class SaveSync {
     const existing = (await this.client.channels([file.id])).find(
       (candidate) => candidate.is_own && !candidate.is_hardcore && channelNamed(candidate, channel)
     )
-    const { snapshot } = await this.client.pushSnapshot({
+    const { snapshot, branched } = await this.client.pushSnapshot({
       romFileId: file.id,
-      channel: {
-        id: existing?.id ?? null,
-        label: channel,
-        currentId: existing?.current_snapshot_id ?? null
-      },
+      channel: { id: existing?.id ?? null, label: channel },
       filePath: payload,
       fileName: asset.fileName,
       shape: asset.isDirectory ? 'FOLDER' : 'SINGLE',
       emulator: tag
     })
-    return { updated_at: snapshot.created_at }
+    return { updated_at: snapshot.created_at, branched }
   }
 
   /**

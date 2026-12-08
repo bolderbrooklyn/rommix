@@ -116,6 +116,8 @@ function setUp(
     breakAfter?: number
     /** The server's channels, which is also what says it keeps them. */
     channels?: RommChannel[]
+    /** Whether every snapshot pushed loses a race and is kept as a branch. */
+    branches?: boolean
   } = {}
 ): {
   sync: SaveSync
@@ -130,7 +132,8 @@ function setUp(
   /** What went up as a snapshot, with the bytes. */
   pushed: {
     fileName: string
-    channel: { id: string | null; label: string; currentId: number | null }
+    channel: { id: string | null; label: string }
+    expectedCurrentId: number | null | undefined
     shape: string
     bytes: Buffer
   }[]
@@ -187,7 +190,8 @@ function setUp(
     rom: async () => rom,
     channels: async () => options.channels ?? [],
     pushSnapshot: async (push: {
-      channel: { id: string | null; label: string; currentId: number | null }
+      channel: { id: string | null; label: string }
+      expectedCurrentId?: number | null
       fileName: string
       filePath: string
       shape: string
@@ -196,10 +200,14 @@ function setUp(
       pushed.push({
         fileName: push.fileName,
         channel: push.channel,
+        expectedCurrentId: push.expectedCurrentId,
         shape: push.shape,
         bytes: readFileSync(push.filePath)
       })
-      return { snapshot: { created_at: '2026-08-10T12:00:00.000Z' }, branched: false }
+      return {
+        snapshot: { created_at: '2026-08-10T12:00:00.000Z' },
+        branched: options.branches === true
+      }
     },
     deleteChannel: async (id: string) => void deletedChannels.push(id),
     holdSnapshot: async (id: number) => void held.push(id),
@@ -2599,9 +2607,41 @@ describe('on a server that keeps channels', () => {
 
     assert.deepEqual(uploaded, [])
     assert.equal(pushed.length, 1)
-    assert.deepEqual(pushed[0].channel, { id: 'c-1', label: 'default', currentId: 41 })
+    assert.deepEqual(pushed[0].channel, { id: 'c-1', label: 'default' })
     assert.equal(pushed[0].shape, 'SINGLE')
     assert.equal(pushed[0].bytes.toString(), 'local')
+  })
+
+  test('a push leaves the expected current to the server', async () => {
+    // Naming the fresh current would make every push look up to date, and the
+    // server's only way to tell a device that played on an older save is what
+    // it was told the device holds.
+    const { sync, target, saveDir, pushed } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })]
+    })
+    writeFileSync(join(saveDir, 'Sonic the Hedgehog (USA).srm'), 'local')
+
+    await sync.pushSelected(target, [join(saveDir, 'Sonic the Hedgehog (USA).srm')])
+
+    assert.equal(pushed[0].expectedCurrentId, undefined)
+  })
+
+  test('a save kept as a branch is reported, and not counted as sent', async () => {
+    const { sync, target, saveDir } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })],
+      branches: true
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+    const before = statSync(path).mtimeMs
+
+    const result = await sync.pushSelected(target, [path])
+
+    assert.equal(result.saves, 0)
+    assert.equal(result.branched, 1)
+    assert.equal(statSync(path).mtimeMs, before)
   })
 
   test('a game with no channel yet starts one under the shared label', async () => {
@@ -2610,7 +2650,7 @@ describe('on a server that keeps channels', () => {
 
     await sync.pushSelected(target, [join(saveDir, 'Sonic the Hedgehog (USA).srm')])
 
-    assert.deepEqual(pushed[0].channel, { id: null, label: 'default', currentId: null })
+    assert.deepEqual(pushed[0].channel, { id: null, label: 'default' })
   })
 
   test('a state is still sent the way it always was', async () => {

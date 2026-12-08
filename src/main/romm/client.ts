@@ -1330,13 +1330,20 @@ export class RommClient {
    * POST /api/snapshots — push a save as the next snapshot of a channel.
    *
    * `channel` names an existing channel, or by its label asks for one to be
-   * made. `expectedCurrentId` is the current the push was built on: a push that
-   * loses a race to another device is not refused but kept as a branch beside
-   * the new current, which comes back as `branched` and is nothing lost.
+   * made. A push that loses a race to another device is not refused but kept as
+   * a branch beside the new current, which comes back as `branched` and is
+   * nothing lost — see `expectedCurrentId`.
    */
   async pushSnapshot(options: {
     romFileId: number
-    channel: { id: string | null; label: string; currentId: number | null }
+    channel: { id: string | null; label: string }
+    /**
+     * The current this push claims to build on. Left off, the server judges the
+     * push against what this device holds, which is the whole of conflict
+     * detection; naming the current is how a person says "keep mine", landing on
+     * top of what another device pushed. `null` is a channel with no current.
+     */
+    expectedCurrentId?: number | null
     filePath: string
     fileName: string
     shape: RommSaveShape
@@ -1346,7 +1353,9 @@ export class RommClient {
     const payload = await readFile(filePath)
     const manifest = {
       rom_file_id: options.romFileId,
-      expected_current_id: channel.currentId,
+      ...(options.expectedCurrentId !== undefined
+        ? { expected_current_id: options.expectedCurrentId }
+        : {}),
       ...(channel.id ? { channel_id: channel.id } : { label: channel.label }),
       save: { hash: md5Of(payload), shape: options.shape, format: 'native' },
       ...(options.emulator ? { emulator: options.emulator } : {})
@@ -1363,7 +1372,7 @@ export class RommClient {
       romFileId: options.romFileId,
       channel: channel.label,
       fileName,
-      expectedCurrentId: channel.currentId,
+      expectedCurrentId: options.expectedCurrentId,
       bytes: payload.length
     })
     const res = await this.request(
