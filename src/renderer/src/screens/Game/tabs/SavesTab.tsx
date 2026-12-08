@@ -90,8 +90,8 @@ export function SavesTab({
                 if any, would do something about this row. */}
             <SyncBadge sync={asset.sync} forAnotherEmulator={asset.forAnotherEmulator} />
             {/* What the file is, as the chips the game's own header uses for
-                the same shape of fact: the emulator that wrote it, the slot it
-                is filed under, how much room it takes. Marked ones, because a
+                the same shape of fact: the emulator that wrote it, the channel
+                it is filed under, how much room it takes. Marked ones, because a
                 row of bare words is a row that has to be read to be sorted —
                 and the badge above is the only thing here that is a state. */}
             {asset.emulator ? (
@@ -105,15 +105,15 @@ export function SavesTab({
                 {asset.emulator}
               </span>
             ) : null}
-            {/* Which slot it is in is what decides whether another client ever
+            {/* Which channel it is in is what decides whether another client ever
                 sees it, so it sits beside the tag that decides whether this one
-                can load it. Absent only where there is genuinely no slot: a
+                can load it. Absent only where there is genuinely no channel: a
                 state, which RomM keeps none for, and a save filed before there
                 were any. */}
-            {asset.slot ? (
-              <span className="chip chip--icon chip--slot">
-                <Icon name="slot" size={14} />
-                {asset.slot}
+            {asset.channel ? (
+              <span className="chip chip--icon chip--channel">
+                <Icon name="channel" size={14} />
+                {asset.channel}
               </span>
             ) : null}
             <span className="chip chip--icon">
