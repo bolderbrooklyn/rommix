@@ -163,7 +163,10 @@ export function channelToSend(
  */
 export function isFolderArchive(item: RommSave | RommState): boolean {
   if (item.file_name.endsWith(ARCHIVE_SUFFIX)) return true
-  return channelOf(item) === ROMMIX_CHANNEL && item.file_name.toLowerCase().endsWith('.zip')
+  const zip = item.file_name.toLowerCase().endsWith('.zip')
+  // RomM stamps the time in and keeps the marker whichever channel the copy was
+  // filed under, so the name still says who built it where the channel does not.
+  return zip && (channelOf(item) === ROMMIX_CHANNEL || item.file_name.includes(ARCHIVE_MARKER))
 }
 
 /**

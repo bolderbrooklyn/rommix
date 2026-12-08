@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 import type { RommSave } from '@shared/types'
-import { acceptsCopy } from './savepairing.ts'
+import { acceptsCopy, isFolderArchive } from './savepairing.ts'
 
 function copy(fields: Partial<RommSave>): RommSave {
   return {
@@ -29,5 +29,15 @@ describe('acceptsCopy', () => {
 
   test('refuses an untagged file another client made', () => {
     assert.equal(acceptsCopy('azahar', copy({ file_name: '00000001.zip' })), false)
+  })
+})
+
+describe('isFolderArchive', () => {
+  test('knows an archive RomMix built by its name, in any channel', () => {
+    assert.equal(isFolderArchive(copy({ slot: 'default' } as Partial<RommSave>)), true)
+  })
+
+  test('does not take another client zip outside the rommix channel', () => {
+    assert.equal(isFolderArchive(copy({ file_name: '00000001.zip' })), false)
   })
 })
