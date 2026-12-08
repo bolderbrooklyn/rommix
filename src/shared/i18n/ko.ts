@@ -680,6 +680,11 @@ export const ko: Catalog = {
   'saves.pushed_one': '파일 {count}개를 RomM에 전송함',
   'saves.pushed_other': '파일 {count}개를 RomM에 전송함',
   'saves.nothingSent': '전송된 항목 없음',
+  'saves.branched':
+    '다른 기기가 먼저 저장했기 때문에 이 저장 데이터는 RomM에 브랜치로 보관되었고, 현재 저장 데이터는 다른 기기의 것입니다.',
+  'saves.keepMine': '내 것 유지',
+  'saves.keepMineHint':
+    '이 기기의 저장 데이터를 RomM의 현재 저장 데이터로 만듭니다. 다른 기기의 저장 데이터는 기록에 남습니다.',
   'saves.noAskAgain': '앞으로 확인 없이 저장 데이터를 전송합니다',
   'saves.deleted': '{where}에서 {file} 삭제됨',
   'saves.retrodeckPcsx2':

@@ -694,6 +694,11 @@ export const ro: Catalog = {
   'saves.pushed_one': '{count} fișier trimis la RomM',
   'saves.pushed_other': '{count} de fișiere trimise la RomM',
   'saves.nothingSent': 'Nu s-a trimis nimic',
+  'saves.branched':
+    'Alt dispozitiv a salvat primul, așa că salvarea ta a fost păstrată în RomM ca ramură, iar cea a celuilalt dispozitiv rămâne cea curentă.',
+  'saves.keepMine': 'Păstrează-o pe a mea',
+  'saves.keepMineHint':
+    'Face din salvarea acestui dispozitiv cea curentă în RomM. Cea a celuilalt dispozitiv rămâne în istoric.',
   'saves.noAskAgain': 'Salvările vor fi trimise fără confirmare',
   'saves.deleted': '{file} șters {where}',
   'saves.retrodeckPcsx2':

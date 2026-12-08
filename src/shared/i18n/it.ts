@@ -726,6 +726,11 @@ export const it: Catalog = {
   'saves.pushed_other': '{count} file inviati a RomM',
   'saves.pushed_many': '{count} file inviati a RomM',
   'saves.nothingSent': 'Nulla è stato inviato',
+  'saves.branched':
+    'Un altro dispositivo ha salvato per primo, quindi il tuo salvataggio è stato conservato su RomM come ramo e quello dell’altro dispositivo resta il corrente.',
+  'saves.keepMine': 'Tieni il mio',
+  'saves.keepMineHint':
+    'Rende corrente su RomM il salvataggio di questo dispositivo. Quello dell’altro dispositivo resta nella cronologia.',
   'saves.noAskAgain': 'I salvataggi saranno inviati senza conferma',
   'saves.deleted': '{file} eliminato {where}',
   'saves.retrodeckPcsx2':

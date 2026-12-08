@@ -730,6 +730,11 @@ export const ptBR: Catalog = {
   'saves.pushed_other': '{count} arquivos enviados ao RomM',
   'saves.pushed_many': '{count} arquivos enviados ao RomM',
   'saves.nothingSent': 'Nada foi enviado',
+  'saves.branched':
+    'Outro dispositivo salvou primeiro, então seu save foi mantido no RomM como ramificação e o do outro dispositivo continua sendo o atual.',
+  'saves.keepMine': 'Manter o meu',
+  'saves.keepMineHint':
+    'Torna o save deste dispositivo o atual no RomM. O do outro dispositivo continua no histórico.',
   'saves.noAskAgain': 'Os dados salvos serão enviados sem perguntar',
   'saves.deleted': '{file} excluído {where}',
   'saves.retrodeckPcsx2':
