@@ -36,7 +36,6 @@ import { realHome } from './xdg.ts'
 import { log } from './log.ts'
 import { fileSystemEnvironment } from './saveenv.ts'
 import {
-  acceptsTag,
   keepBackup,
   localTag,
   primarySave,
@@ -56,6 +55,7 @@ import {
   contentHashOf,
   deviceNamer,
   folderCopyOf,
+  acceptsCopy,
   isFolderArchive,
   originIdOf,
   pairsOnName,
@@ -808,7 +808,7 @@ export class SaveSync {
         sizeBytes: item.file_size_bytes,
         emulator: item.emulator,
         forAnotherEmulator:
-          (byTag[kind] && tag !== null && !acceptsTag(tag, item.emulator, alsoAccepts)) ||
+          (byTag[kind] && tag !== null && !acceptsCopy(tag, item, alsoAccepts)) ||
           cannotLand(kind, item),
         localPath: localFile?.path ?? null,
         localModifiedAt: localFile ? new Date(localFile.mtimeMs).toISOString() : null,
@@ -1451,7 +1451,7 @@ export class SaveSync {
      */
     const tag = this.tagFor(paths, target)
     const usable = this.tagDecides(kind, location)
-      ? remote.filter((item) => acceptsTag(tag, item.emulator, paths.alsoAccepts))
+      ? remote.filter((item) => acceptsCopy(tag, item, paths.alsoAccepts))
       : remote
     // What was left, and why. A pull that brings nothing down is otherwise a
     // count of zero against a screen that is still listing the file, which reads

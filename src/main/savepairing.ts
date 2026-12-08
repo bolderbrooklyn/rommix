@@ -16,6 +16,9 @@ import { acceptsTag, sameFormat } from './savefiles.ts'
 /** Suffix marking a directory save carried as one archive. */
 export const ARCHIVE_SUFFIX = '.rommix-save.zip'
 
+/** What survives in a folder archive's name once RomM has displaced the suffix. */
+const ARCHIVE_MARKER = '.rommix-save'
+
 /**
  * The device a copy on the server came from, where it records one.
  *
@@ -164,6 +167,25 @@ export function isFolderArchive(item: RommSave | RommState): boolean {
 }
 
 /**
+ * Could this emulator load this server copy?
+ *
+ * The tag decides, as `acceptsTag` has it, with one exception: a folder archive
+ * RomMix built that reached the server with no tag. An upload from before the
+ * tag was sent leaves it blank, and refusing it would strand a save RomMix wrote
+ * itself, in a layout it can unpack, behind a field nothing can fill in after
+ * the fact. Another client's untagged file is still refused, since only the
+ * archive's own name says who made it.
+ */
+export function acceptsCopy(
+  local: string,
+  item: RommSave | RommState,
+  also?: readonly string[]
+): boolean {
+  if (acceptsTag(local, item.emulator, also)) return true
+  return !item.emulator && item.file_name.includes(ARCHIVE_MARKER)
+}
+
+/**
  * The copy on the server a save folder answers to, or null where there is none.
  *
  * The newest this emulator could load, in a channel or not, and the one a pull
@@ -183,7 +205,7 @@ export function folderCopyOf(
     return (
       (channel === null || channel === ROMMIX_CHANNEL) &&
       isFolderArchive(item) &&
-      acceptsTag(tag, item.emulator, alsoAccepts)
+      acceptsCopy(tag, item, alsoAccepts)
     )
   })
   return held.sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0] ?? null
