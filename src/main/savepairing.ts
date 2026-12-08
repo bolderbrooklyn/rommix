@@ -109,20 +109,21 @@ export function inChannels(
   saves: readonly RommSave[],
   channels: readonly RommChannel[]
 ): RommSave[] {
-  const labelOfCurrent = new Map<number, string>()
+  const currentOf = new Map<number, { label: string; snapshotId: number }>()
   const withCurrent = new Set<string>()
   for (const channel of channels) {
     const id = channel.current?.save?.id
-    if (id === undefined) continue
-    labelOfCurrent.set(id, channel.label)
+    if (id === undefined || !channel.current) continue
+    currentOf.set(id, { label: channel.label, snapshotId: channel.current.id })
     withCurrent.add(channel.id)
   }
 
   const kept: RommSave[] = []
   for (const save of saves) {
-    const label = labelOfCurrent.get(save.id)
-    if (label !== undefined) kept.push({ ...save, slot: label })
-    else if (!save.channel_id || !withCurrent.has(save.channel_id)) kept.push(save)
+    const current = currentOf.get(save.id)
+    if (current !== undefined) {
+      kept.push({ ...save, slot: current.label, snapshot_id: current.snapshotId })
+    } else if (!save.channel_id || !withCurrent.has(save.channel_id)) kept.push(save)
   }
   return kept
 }

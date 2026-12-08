@@ -496,6 +496,12 @@ export interface RommSave {
   /** The channel this copy is a snapshot of, on a server that keeps them. */
   channel_id?: string | null
   /**
+   * The snapshot a channel's current is, set by `inChannels` on the copy that
+   * stands for it. What a device tells the server it holds, so it is the id a
+   * pull holds and not this row's own.
+   */
+  snapshot_id?: number
+  /**
    * md5 of the stored file, which is how two ends agree without a clock.
    *
    * Every comparison beside it is between a local mtime and an `updated_at`

@@ -1414,6 +1414,25 @@ export class SaveSync {
     return wanted
   }
 
+  /**
+   * Tell the server this device now has the snapshot a copy stands for.
+   *
+   * Called for a copy that came down and for one found already here alike: both
+   * leave the device on that snapshot, and the server judges the next push
+   * against what it was told. A failure is logged and left, since the bytes are
+   * where they belong and the worst a missed hold costs is a push that reads as
+   * made from an older save, which the server keeps as a branch.
+   */
+  private async hold(item: RommSave | RommState): Promise<void> {
+    if (!('snapshot_id' in item) || item.snapshot_id === undefined) return
+    await this.client.holdSnapshot(item.snapshot_id).catch((cause) => {
+      log.warn('saves', 'could not tell the server which snapshot this device holds', {
+        snapshotId: item.snapshot_id,
+        cause: String(cause)
+      })
+    })
+  }
+
   private async pullKind(
     target: SaveTarget,
     paths: SavePaths,
@@ -1619,7 +1638,10 @@ export class SaveSync {
       const landed = archive
         ? this.newestOf(location) || undefined
         : (match?.mtimeMs ?? (await stat(destination).catch(() => null))?.mtimeMs)
-      if (landed !== undefined && landed >= remoteTime - SYNC_TOLERANCE_MS) continue
+      if (landed !== undefined && landed >= remoteTime - SYNC_TOLERANCE_MS) {
+        await this.hold(item)
+        continue
+      }
 
       /**
        * The clocks say fetch it. The bytes get the last word.
@@ -1643,6 +1665,7 @@ export class SaveSync {
           path: match.path
         })
         await stampMtime(match.path, remoteTime)
+        await this.hold(item)
         continue
       }
 
@@ -1675,6 +1698,7 @@ export class SaveSync {
           )
         }
         written += 1
+        await this.hold(item)
         log.info('saves', `${kind} pulled`, {
           romId: target.rom.id,
           id: item.id,

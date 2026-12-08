@@ -137,6 +137,8 @@ function setUp(
   deletedChannels: string[]
   /** The ids of the saves downloaded, in order. */
   fetched: number[]
+  /** The snapshots this device told the server it holds, in order. */
+  held: number[]
   store: Store
 } {
   const home = scratch()
@@ -151,6 +153,7 @@ function setUp(
   const pushed: ReturnType<typeof setUp>['pushed'] = []
   const deletedChannels: string[] = []
   const fetched: number[] = []
+  const held: number[] = []
 
   /** What the server hands over: a file's contents, or a zip of a folder. */
   const download = async (to: string): Promise<void> => {
@@ -199,6 +202,7 @@ function setUp(
       return { snapshot: { created_at: '2026-08-10T12:00:00.000Z' }, branched: false }
     },
     deleteChannel: async (id: string) => void deletedChannels.push(id),
+    holdSnapshot: async (id: number) => void held.push(id),
     saves: async () => (options.serverSays ? refuse() : (options.saves ?? [])),
     states: async () => (options.serverSays ? refuse() : (options.states ?? [])),
     devices: async () => (options.serverSays ? refuse() : (options.devices ?? [])),
@@ -270,6 +274,7 @@ function setUp(
     pushed,
     deletedChannels,
     fetched,
+    held,
     store
   }
 }
@@ -2659,6 +2664,42 @@ describe('on a server that keeps channels', () => {
       [[5, 'default']]
     )
     assert.ok(assets[0].localPath)
+  })
+
+  test('a pull tells the server which snapshot this device now holds', async () => {
+    const { sync, target, fetched, held } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1' })],
+      channels: [channel({ saveId: 5 })]
+    })
+
+    await sync.pullNow(target)
+
+    assert.deepEqual(fetched, [5])
+    assert.deepEqual(held, [41])
+  })
+
+  test('a copy already here is held too, having been adopted rather than fetched', async () => {
+    const { sync, target, saveDir, fetched, held } = setUp({
+      saves: [save({ id: 5, channel_id: 'c-1', updated_at: '2026-08-01T12:00:00.000Z' })],
+      channels: [channel({ saveId: 5 })]
+    })
+    const path = join(saveDir, 'Sonic the Hedgehog (USA).srm')
+    writeFileSync(path, 'local')
+    const when = new Date('2026-08-02T12:00:00.000Z')
+    utimesSync(path, when, when)
+
+    await sync.pullNow(target)
+
+    assert.deepEqual(fetched, [])
+    assert.deepEqual(held, [41])
+  })
+
+  test('a save in no channel holds nothing', async () => {
+    const { sync, target, held } = setUp({ saves: [save({ id: 5 })], channels: [] })
+
+    await sync.pullNow(target)
+
+    assert.deepEqual(held, [])
   })
 
   test('deleting a save from the server deletes the channel that holds it', async () => {

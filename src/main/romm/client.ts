@@ -1302,6 +1302,23 @@ export class RommClient {
     return this.json<RommChannel[]>(`/api/channels?${params.toString()}`)
   }
 
+  /**
+   * GET /api/snapshots/{id}?hold=true — tell the server this device now plays
+   * from that snapshot.
+   *
+   * What a push without `expected_current_id` is judged against, so a pull that
+   * does not say it leaves the next push looking like one made on an older save.
+   * The body is not wanted: the bytes came by the route that serves the file.
+   */
+  async holdSnapshot(id: number): Promise<void> {
+    const params = new URLSearchParams({ hold: 'true' })
+    const deviceId = await this.deviceId()
+    if (deviceId) params.set('device_id', deviceId)
+    const res = await this.request(`/api/snapshots/${id}?${params.toString()}`)
+    if (!res.ok) throw await this.toError(res)
+    await res.arrayBuffer().catch(() => undefined)
+  }
+
   /** DELETE /api/channels/{id} — owner only; the current and pinned snapshots stay archived. */
   async deleteChannel(id: string): Promise<void> {
     const res = await this.request(`/api/channels/${encodeURIComponent(id)}`, { method: 'DELETE' })
