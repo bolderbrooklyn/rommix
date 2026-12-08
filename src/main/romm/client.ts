@@ -50,6 +50,7 @@ import {
   certificateRefused,
   sendFailure
 } from './errors.ts'
+import { zipContentDigest } from '../zip.ts'
 import { fetchTrustingSelfSigned, selfSigned } from './tls.ts'
 import { atLeast, isComparable, MINIMUM_SERVER_VERSION } from './version.ts'
 import {
@@ -169,7 +170,7 @@ export function normaliseBaseUrl(input: string): string {
   return parsed.toString().replace(/\/+$/, '')
 }
 
-/** The md5 RomM names a push's content by. */
+/** The md5 RomM names a raw file by. An archive is named by `zipContentDigest`. */
 function md5Of(payload: Buffer): string {
   return createHash('md5').update(payload).digest('hex')
 }
@@ -1357,7 +1358,13 @@ export class RommClient {
         ? { expected_current_id: options.expectedCurrentId }
         : {}),
       ...(channel.id ? { channel_id: channel.id } : { label: channel.label }),
-      save: { hash: md5Of(payload), shape: options.shape, format: 'native' },
+      save: {
+        // RomM hashes an archive by what is inside it and refuses a push whose
+        // manifest names the bytes instead.
+        hash: options.shape === 'SINGLE' ? md5Of(payload) : await zipContentDigest(filePath),
+        shape: options.shape,
+        format: 'native'
+      },
       ...(options.emulator ? { emulator: options.emulator } : {})
     }
     const form = new FormData()
