@@ -50,6 +50,7 @@ import {
   timesAgree
 } from './savefiles.ts'
 import {
+  ARCHIVE_MARKER,
   ARCHIVE_SUFFIX,
   byChannel,
   contentHashOf,
@@ -171,13 +172,14 @@ function carriesArchive(location: SaveLocation, item: RommSave | RommState): boo
  * before the location had an archive of its own to send?
  *
  * Pulled, never pushed: it unpacks into the folder rather than the tree above
- * it, and the next push replaces it with the framed archive.
+ * it, and the next push replaces it with the framed archive. Known by its name
+ * alone, so it is found in whichever channel it was filed under.
  */
 function isLegacyArchive(location: SaveLocation, item: RommSave | RommState): boolean {
   return (
     location.archive !== undefined &&
     !namedAsArchive(location, item.file_name) &&
-    isFolderArchive(item)
+    item.file_name.includes(ARCHIVE_MARKER)
   )
 }
 

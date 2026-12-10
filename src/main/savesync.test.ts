@@ -1656,7 +1656,7 @@ describe('a 3DS save kept as a folder', () => {
         save({
           file_name: 'Game.rommix-save [2026-08-01_12-00-00].zip',
           emulator: 'azahar',
-          slot: 'rommix',
+          slot: 'set-aside',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
