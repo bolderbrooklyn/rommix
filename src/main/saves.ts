@@ -3,13 +3,7 @@ import { basename, extname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import type { SaveProgress } from '@shared/api'
 import { localize } from '@shared/i18n'
-import {
-  changedAt,
-  mayBeSentUnasked,
-  AUTOSAVE_SLOT,
-  DEFAULT_CHANNEL,
-  ROMMIX_CHANNEL
-} from '@shared/saveassets'
+import { changedAt, mayBeSentUnasked, AUTOSAVE_SLOT, DEFAULT_CHANNEL } from '@shared/saveassets'
 import { SAVE_CONVENTIONS, emulatorById } from '@config/emulators'
 import type { SaveContext, SaveLocation, SavePaths } from '@config/emulators'
 import type {
@@ -89,14 +83,15 @@ import { extractZip, zipDirectory, zipEntryNames, zipFolders } from './zip.ts'
  *  - `rom-stem`   files named after the ROM. Matched on the stem, uploaded
  *                 individually, which is what keeps a libretro `.srm` readable
  *                 by RomM's own web player.
- *  - `directory`  a folder keyed by title id — Eden and the other Switch
- *                 emulators. Carried as one zip, because the files inside carry
- *                 no name that ties them to a game.
+ *  - `directory`  a folder that is one game's alone, as RomMix keeps it.
+ *                 Carried as one zip, because the files inside carry no name
+ *                 that ties them to a game.
  *  - `prefix`     the folders of one game among every game's, as PPSSPP keeps
  *                 them. Carried as one zip of those folders by name, in the
  *                 shared channel, which is where other clients look for it. A
  *                 location can name its folders outright and frame the zip
- *                 under a root folder, which is a 3DS `.3ds.sav`.
+ *                 under a root folder, as a 3DS `.3ds.sav` or a Switch
+ *                 `.nx.sav` does.
  *  - `shared`     a memory card or NAND every game writes to. Skipped, with a
  *                 reason the buttons can show, rather than uploading one game's
  *                 card under another game's id.
@@ -141,22 +136,12 @@ const { statePattern: STATE_PATTERN } = SAVE_CONVENTIONS
 const STATE_PULL_LIMIT = 5
 
 /**
- * The channel this location's save is filed under.
- *
- * A folder goes up as RomMix's own archive, into RomMix's channel; everything
- * else is into the one the ecosystem shares. See `ROMMIX_CHANNEL`.
- */
-function channelFor(location: SaveLocation | null | undefined): string {
-  return location?.match === 'directory' ? ROMMIX_CHANNEL : DEFAULT_CHANNEL
-}
-
-/**
  * Is this server copy an archive to unpack, rather than a file to write?
  *
  * RomMix's own are known by `isFolderArchive`. For a `prefix` location any zip
- * is one: the location holds folders and nothing else, and the name is not
- * RomMix's to rely on — another client picks its own, and RomM stamps the time
- * into that of every copy it files into a channel.
+ * is one unless it frames its archive, in which case the archive's extension
+ * says so: the name is not RomMix's to rely on — another client picks its own,
+ * and RomM stamps the time into that of every copy it files into a channel.
  */
 function carriesArchive(location: SaveLocation, item: RommSave | RommState): boolean {
   if (location.match === 'directory') return isFolderArchive(item)
@@ -221,14 +206,15 @@ function entryIsOurs(location: SaveLocation, name: string): boolean {
  * A location of files takes no archive: the only folder to unpack it into is
  * the one every game writes to. A `prefix` location takes nothing but one, a
  * file among its folders standing where some game's folder belongs. A
- * `directory` location takes no zip but RomMix's: any other is one somebody set
- * aside, and neither unpacking it over the save nor leaving it inside is a pull.
+ * `directory` location takes nothing but RomMix's own archive: any other copy
+ * is one somebody set aside, and neither unpacking it over the save nor leaving
+ * it inside is a pull.
  */
 function fitsLocation(location: SaveLocation, item: RommSave | RommState): boolean {
   const archive = carriesArchive(location, item)
   if (location.match === 'rom-stem') return !archive
   if (location.match === 'prefix') return archive
-  return archive || !item.file_name.toLowerCase().endsWith('.zip')
+  return archive
 }
 
 /**
@@ -319,7 +305,7 @@ interface UploadBatch {
   assets: LocalAsset[]
   tag: string
   primary: string | null
-  /** The channel `primary` is filed under — see `channelFor`. */
+  /** The channel `primary` is filed under. */
   channel: string
 }
 
@@ -673,11 +659,9 @@ export class SaveSync {
    * The one place the question is answered, because three callers ask it and a
    * channel two of them disagree about pairs a save against the wrong copy.
    *
-   * A folder save is it too, but under RomMix's channel — see `channelFor`. What
-   * goes up for one is a zip RomMix builds and names itself, which no other
-   * client can read as a save, so the channel the ecosystem shares is not the
-   * place for it. RomMix's channel still keeps the history, and the archive is
-   * known there by any zip name — see `isFolderArchive` — since RomM stamps the
+   * A folder save is it too. What goes up for one is a zip RomMix builds and
+   * names itself, and the name is what tells it from another client's save in
+   * the same channel — see `isFolderArchive`, which allows for RomM stamping the
    * time into the name of every copy it files into one.
    *
    * A `prefix` save is the shared channel's: its archive is the game's folders by
@@ -795,7 +779,7 @@ export class SaveSync {
       }
     }
 
-    const saveChannel = channelFor(landsIn.save)
+    const saveChannel = DEFAULT_CHANNEL
     const thisDevice = this.thisDevice()
 
     const assets: SaveAsset[] = []
@@ -1107,7 +1091,7 @@ export class SaveSync {
       // was opened from disagrees with.
       const { channels, loose } = byChannel(remote)
 
-      const saveChannel = channelFor(location)
+      const saveChannel = DEFAULT_CHANNEL
       for (const asset of local) {
         const shared = channels.get(saveChannel)
         const existing =
@@ -1296,7 +1280,7 @@ export class SaveSync {
         assets: selected,
         tag,
         primary: this.primaryOf(kind, local, target),
-        channel: channelFor(location)
+        channel: DEFAULT_CHANNEL
       })
     }
 
@@ -1460,7 +1444,7 @@ export class SaveSync {
    * States are capped rather than paired — see `STATE_PULL_LIMIT`.
    *
    * Saves come down one per channel, the newest that channel holds, and of those
-   * only the one this location's saves are filed under — see `channelFor`. A channel
+   * only the one this location's saves are filed under. A channel
    * another client set aside is a save this device has no file answering to, so
    * the only place a pull could put it is on top of the save currently being
    * played — which is a decision, not a sync. It stays listed on the game
@@ -1585,7 +1569,7 @@ export class SaveSync {
     // (see `primaryOf`), and so does what another client sends for it. A zip
     // under no channel is one somebody set aside, and stays listed rather than
     // unpacked over the save being played.
-    const saveChannel = channelFor(location)
+    const saveChannel = DEFAULT_CHANNEL
     const wanted = this.toPull(
       kind,
       fitting,
@@ -2025,7 +2009,7 @@ export class SaveSync {
       assets: all.filter((asset) => asset.mtimeMs > since),
       tag: this.tagFor(paths, target),
       primary: this.primaryOf(kind, all, target),
-      channel: channelFor(location)
+      channel: DEFAULT_CHANNEL
     }
   }
 

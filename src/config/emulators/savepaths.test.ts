@@ -22,7 +22,7 @@ import { EMULATORS } from './index.ts'
 import { coreLibraryName } from './libretro.ts'
 import { coreForSystem, isKnownSystem, systemsWithCore } from '../systems.ts'
 import type { EmulatorDescriptor } from './types.ts'
-import type { SaveContext, SaveEnvironment, SavePaths } from './savepaths.ts'
+import type { SaveContext, SaveEnvironment, SaveLocation, SavePaths } from './savepaths.ts'
 import { createI18n, localize } from '@shared/i18n'
 import { ps2Disc, umd } from './test/discs.ts'
 import { cia, ncsd } from './test/n3ds.ts'
@@ -1086,6 +1086,11 @@ test('with no disc id, EmuDeck keeps the PPSSPP saves shared and says why', () =
   assert.match(localize(psp.unsyncableReason, ENGLISH) ?? '', /game id/i)
 })
 
+/** Where one game's folder is, as a bundled location names it beneath its tree. */
+function savedAt(location: SaveLocation | null | undefined): string {
+  return `${location?.dir}/${location?.folders?.[0]}`
+}
+
 test('EmuDeck resolves a Switch game to its title-id folder', () => {
   const paths = emuDeck({
     romPath: `${HOME}/Emulation/roms/switch/game.nsp`,
@@ -1093,14 +1098,12 @@ test('EmuDeck resolves a Switch game to its title-id folder', () => {
     variant: 'eden'
   })
   assert.equal(
-    paths.saves?.dir,
+    savedAt(paths.saves),
     `${HOME}/Emulation/saves/eden/saves/0000000000000000/` +
       '00000000000000000000000000000001/010012300ABCD000'
   )
-  // `directory` is the whole answer: the folder is the unit of save data, and
-  // syncing it as one archive follows from that rather than being declared
-  // beside it.
-  assert.equal(paths.saves?.match, 'directory')
+  assert.equal(paths.saves?.match, 'prefix')
+  assert.deepEqual(paths.saves?.archive, { root: 'nand/user/save', extension: '.nx.sav' })
 })
 
 // ---------------------------------------------------------------------------
@@ -1150,7 +1153,7 @@ test('Eden reads the title id out of the ROM header', () => {
   // multi-gigabyte ROM.
   const paths = edenPaths(edenMachine({ [ONE_PROFILE]: [] }))
   assert.equal(
-    paths.saves?.dir,
+    savedAt(paths.saves),
     `/data/eden/nand/user/save/0000000000000000/${ONE_PROFILE}/01007EF00011E000`
   )
 })
@@ -1162,7 +1165,7 @@ test("an update's title id resolves to the base game's save folder", () => {
     heads: { '/roms/switch/update.nsp': 'x 01007EF00011E800.cnmt' }
   })
   const paths = edenPaths(env, '/roms/switch/update.nsp')
-  assert.match(paths.saves?.dir ?? '', /01007EF00011E000$/)
+  assert.match(savedAt(paths.saves) ?? '', /01007EF00011E000$/)
 })
 
 test('an m3u playlist resolves through to the game it lists', () => {
@@ -1178,7 +1181,7 @@ test('an m3u playlist resolves through to the game it lists', () => {
     }
   })
   const paths = edenPaths(env, '/roms/switch/Game.m3u')
-  assert.match(paths.saves?.dir ?? '', /01007EF00011E000$/)
+  assert.match(savedAt(paths.saves) ?? '', /01007EF00011E000$/)
 })
 
 test('a comment line in a playlist is not mistaken for an entry', () => {
@@ -1189,7 +1192,7 @@ test('a comment line in a playlist is not mistaken for an entry', () => {
     }
   })
   const paths = edenPaths(env, '/roms/switch/Game.m3u')
-  assert.match(paths.saves?.dir ?? '', /01007EF00011E000$/)
+  assert.match(savedAt(paths.saves) ?? '', /01007EF00011E000$/)
 })
 
 test('a title id in the file name is used when the header carries none', () => {
@@ -1197,7 +1200,7 @@ test('a title id in the file name is used when the header carries none', () => {
     dirs: { '/data/eden/nand/user/save/0000000000000000': [ONE_PROFILE] }
   })
   const paths = edenPaths(env, '/roms/switch/Game [01007EF00011E000].nsp')
-  assert.match(paths.saves?.dir ?? '', /01007EF00011E000$/)
+  assert.match(savedAt(paths.saves) ?? '', /01007EF00011E000$/)
 })
 
 test("a file name carrying another system's title id is not read as a Switch one", () => {
@@ -1229,7 +1232,7 @@ test('a profile that already holds this title beats the most recent one', () => 
     { [owner]: 1000, [other]: 9999 }
   )
   const paths = edenPaths(env)
-  assert.ok(paths.saves?.dir.includes(owner), `resolved to ${paths.saves?.dir}`)
+  assert.ok(savedAt(paths.saves).includes(owner), `resolved to ${savedAt(paths.saves)}`)
 })
 
 test('with no title id, nothing is synced rather than something wrong', () => {
@@ -1282,7 +1285,7 @@ test('Eglantine reads the title id out of the .nup and keeps the NAND tree', () 
   })
   const paths = eglantinePaths(env)
   assert.equal(
-    paths.saves?.dir,
+    savedAt(paths.saves),
     `/data/eglantine/nand/user/save/0000000000000000/${ONE_PROFILE}/0400123456789000`
   )
   assert.equal(paths.states, null)
@@ -1300,7 +1303,7 @@ test('Eglantine finds a Switch 2 save a pre-rename build left in Eden’s tree',
     },
     heads: { '/roms/switch2/game.nup': SWITCH2_GAME }
   })
-  assert.equal(eglantinePaths(env).saves?.dir, `${EDEN_SPACE}/${ONE_PROFILE}/0400123456789000`)
+  assert.equal(savedAt(eglantinePaths(env).saves), `${EDEN_SPACE}/${ONE_PROFILE}/0400123456789000`)
 })
 
 test('Eglantine takes Eden’s tree for a new game once a pre-rename build writes there', () => {
@@ -1312,7 +1315,7 @@ test('Eglantine takes Eden’s tree for a new game once a pre-rename build write
     },
     heads: { '/roms/switch2/game.nup': SWITCH2_GAME }
   })
-  assert.equal(eglantinePaths(env).saves?.dir, `${EDEN_SPACE}/${ONE_PROFILE}/0400123456789000`)
+  assert.equal(savedAt(eglantinePaths(env).saves), `${EDEN_SPACE}/${ONE_PROFILE}/0400123456789000`)
 })
 
 test('Eglantine never writes into Eden’s tree on Switch saves alone', () => {
@@ -1340,7 +1343,10 @@ test('Eglantine keeps to its own tree when both hold the game', () => {
     },
     heads: { '/roms/switch2/game.nup': SWITCH2_GAME }
   })
-  assert.equal(eglantinePaths(env).saves?.dir, `${EGLANTINE_SPACE}/${ONE_PROFILE}/0400123456789000`)
+  assert.equal(
+    savedAt(eglantinePaths(env).saves),
+    `${EGLANTINE_SPACE}/${ONE_PROFILE}/0400123456789000`
+  )
 })
 
 test('an upgraded Eglantine keeps to its own tree for a game only the old build played', () => {
@@ -1355,7 +1361,10 @@ test('an upgraded Eglantine keeps to its own tree for a game only the old build 
     },
     heads: { '/roms/switch2/game.nup': SWITCH2_GAME }
   })
-  assert.equal(eglantinePaths(env).saves?.dir, `${EGLANTINE_SPACE}/${ONE_PROFILE}/0400123456789000`)
+  assert.equal(
+    savedAt(eglantinePaths(env).saves),
+    `${EGLANTINE_SPACE}/${ONE_PROFILE}/0400123456789000`
+  )
 })
 
 test('Eden’s tree is found with its profiles directly under the save folder', () => {
@@ -1367,7 +1376,7 @@ test('Eden’s tree is found with its profiles directly under the save folder', 
     },
     heads: { '/roms/switch2/game.nup': SWITCH2_GAME }
   })
-  assert.equal(eglantinePaths(env).saves?.dir, `${edenSaves}/${ONE_PROFILE}/0400123456789000`)
+  assert.equal(savedAt(eglantinePaths(env).saves), `${edenSaves}/${ONE_PROFILE}/0400123456789000`)
 })
 
 test('in Eden’s tree the profile holding Switch 2 saves beats the one Eden played last', () => {
@@ -1384,7 +1393,10 @@ test('in Eden’s tree the profile holding Switch 2 saves beats the one Eden pla
     mtimes: { [`${EDEN_SPACE}/${switchPlayer}`]: 2, [`${EDEN_SPACE}/${switch2Player}`]: 1 },
     heads: { '/roms/switch2/game.nup': SWITCH2_GAME }
   })
-  assert.equal(eglantinePaths(env).saves?.dir, `${EDEN_SPACE}/${switch2Player}/0400123456789000`)
+  assert.equal(
+    savedAt(eglantinePaths(env).saves),
+    `${EDEN_SPACE}/${switch2Player}/0400123456789000`
+  )
 })
 
 test('a Switch 2 playlist is not followed to the .nup it lists', () => {
@@ -1416,7 +1428,7 @@ test('a standalone Switch 2 update keeps its own id, as Eglantine boots it', () 
       ])
     }
   })
-  assert.match(eglantinePaths(env).saves?.dir ?? '', /\/0400123456789800$/)
+  assert.match(savedAt(eglantinePaths(env).saves) ?? '', /\/0400123456789800$/)
 })
 
 test('a Switch 2 file name carrying a title id is not used when the .nup declares none', () => {

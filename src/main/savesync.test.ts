@@ -1211,48 +1211,49 @@ describe('an archive filed against a game whose saves are files', () => {
   })
 })
 
-describe('a save the emulator keeps as a folder', () => {
+describe('a save RomMix keeps as one folder archive', () => {
   /**
-   * A Switch game and the NAND its saves sit in.
+   * A Wii game and the title folder its saves sit in, reached through EmuDeck's
+   * `dolphin/Wii` link.
    *
-   * The one save layout where the unit is a directory rather than a file, so it
-   * is the only way to reach the archive path from here — RetroArch, which the
-   * rest of this file uses, never produces one. The id comes from the ROM's
-   * name, which is what `switchTitleId` falls back to when the file itself is
-   * not a container it can read a header out of.
+   * A Wii title's `data` folder is one game's alone, so it is kept as a
+   * `directory` location and sent as a RomMix archive. The id comes out of the
+   * disc's own header.
    */
-  const TITLE_ID = '0100000000010000'
-  const PROFILE = 'a'.repeat(32)
+  const TITLE_ID = 'RSBE01'
 
-  function switchGame(
+  function wiiGame(
     options: Parameters<typeof setUp>[0] = {}
   ): ReturnType<typeof setUp> & { gameDir: string } {
     const made = setUp(options)
-    const nand = join(made.saveDir, 'nand')
-    const gameDir = join(nand, '0000000000000000', PROFILE, TITLE_ID)
+    const saves = join(made.saveDir, '..', 'emulation', 'saves')
+    const gameDir = join(saves, 'dolphin', 'Wii', 'title', '00010000', '52534245', 'data')
     mkdirSync(gameDir, { recursive: true })
+
+    const romPath = join(made.target.romPath, '..', `Zelda [${TITLE_ID}].rvz`)
+    writeFileSync(romPath, TITLE_ID.padEnd(0x18, '\0') + '\x5d\x1c\x9e\xa3\0\0\0\0', 'latin1')
 
     made.target = {
       ...made.target,
       rom: {
         ...made.target.rom,
-        fs_name: `Zelda [${TITLE_ID}].nsp`,
+        fs_name: `Zelda [${TITLE_ID}].iso`,
         fs_name_no_ext: `Zelda [${TITLE_ID}]`
       } as RommRom,
-      romPath: join(made.target.romPath, '..', `Zelda [${TITLE_ID}].nsp`),
-      system: 'switch',
+      romPath,
+      system: 'wii',
       emulator: {
         ...made.target.emulator,
-        id: 'eden',
-        name: 'Eden',
-        paths: { ...made.target.emulator.paths, saves: nand }
+        id: 'emudeck',
+        name: 'EmuDeck',
+        paths: { ...made.target.emulator.paths, saves }
       } as EmulatorState
     }
     return { ...made, gameDir }
   }
 
   test('a folder with something in it is sent as one archive', async () => {
-    const { sync, target, gameDir, uploaded } = switchGame()
+    const { sync, target, gameDir, uploaded } = wiiGame()
     writeFileSync(join(gameDir, 'save.dat'), 'progress')
 
     await sync.pushNow(target)
@@ -1263,30 +1264,29 @@ describe('a save the emulator keeps as a folder', () => {
     assert.match(uploaded[0].fileName, /\.rommix-save\.zip$/)
   })
 
-  test('a folder save goes in the rommix slot, not the one the ecosystem shares', async () => {
-    const { sync, target, gameDir, uploaded } = switchGame()
+  test('a folder save goes in the shared slot, not the one the ecosystem shares', async () => {
+    const { sync, target, gameDir, uploaded } = wiiGame()
     writeFileSync(join(gameDir, 'save.dat'), 'progress')
 
     await sync.pushNow(target)
 
-    // What goes up is a zip RomMix names itself, which no other client reads as
-    // a save, so it stays out of the autosave slot — but a slot still keeps the
-    // copies RomM holds for it, so an earlier one can be gone back to.
+    // The name is what sets the archive apart from another client's save, so
+    // no slot of its own is needed to keep it from being read as one.
     assert.deepEqual(
       uploaded.map((file) => file.slot),
-      ['rommix']
+      ['autosave']
     )
   })
 
-  test('a zip RomM stamped in the rommix slot is unpacked into the folder', async () => {
+  test('a zip RomM stamped in the shared slot is unpacked into the folder', async () => {
     // RomM puts the time into the name of every copy it files into a slot,
     // which displaces the suffix a RomMix archive is otherwise known by.
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
@@ -1300,12 +1300,12 @@ describe('a save the emulator keeps as a folder', () => {
   })
 
   test('the slot is listed against the folder it was pushed from', async () => {
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ]
@@ -1315,25 +1315,25 @@ describe('a save the emulator keeps as a folder', () => {
     const assets = await sync.listAssets(7, target)
 
     assert.equal(assets.length, 1)
-    assert.equal(assets[0].channel, 'rommix')
+    assert.equal(assets[0].channel, 'default')
     assert.equal(assets[0].localPath, gameDir)
   })
 
   test('an older copy in the slot is kept beside the newest rather than pulled', async () => {
-    const { sync, target, gameDir, fetched } = switchGame({
+    const { sync, target, gameDir, fetched } = wiiGame({
       saves: [
         save({
           id: 1,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-07-01T12:00:00.000Z'
         }),
         save({
           id: 2,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
@@ -1347,9 +1347,9 @@ describe('a save the emulator keeps as a folder', () => {
     assert.deepEqual(fetched, [2])
   })
 
-  test('a zip somebody set aside under no slot is left alone', async () => {
-    const { sync, target, gameDir } = switchGame({
-      saves: [save({ file_name: 'backup.zip', emulator: 'eden' })],
+  test('a zip somebody set aside is left alone', async () => {
+    const { sync, target, gameDir } = wiiGame({
+      saves: [save({ file_name: 'backup.zip', emulator: 'dolphin' })],
       archive: { 'save.dat': 'set aside' }
     })
 
@@ -1359,19 +1359,19 @@ describe('a save the emulator keeps as a folder', () => {
 
   test('a newer slotless archive counts over an older one in the slot', async () => {
     // What a device on a RomMix from before the slot goes on sending.
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           id: 1,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-07-01T12:00:00.000Z'
         }),
         save({
           id: 2,
           file_name: `Zelda [${TITLE_ID}].rommix-save.zip`,
-          emulator: 'eden',
+          emulator: 'dolphin',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ]
@@ -1391,20 +1391,20 @@ describe('a save the emulator keeps as a folder', () => {
   })
 
   test("another emulator's newer archive in the slot does not stand for this folder", async () => {
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           id: 1,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-07-01T12:00:00.000Z'
         }),
         save({
           id: 2,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'ryujinx',
-          slot: 'rommix',
+          emulator: 'citra',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ]
@@ -1420,15 +1420,15 @@ describe('a save the emulator keeps as a folder', () => {
     )
   })
 
-  test('a zip RomM stamped in the rommix slot is unpacked into the folder', async () => {
+  test('a zip RomM stamped in the shared slot is unpacked into the folder', async () => {
     // RomM puts the time into the name of every copy it files into a slot,
     // which displaces the suffix a RomMix archive is otherwise known by.
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
@@ -1442,12 +1442,12 @@ describe('a save the emulator keeps as a folder', () => {
   })
 
   test('the slot is listed against the folder it was pushed from', async () => {
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ]
@@ -1457,25 +1457,25 @@ describe('a save the emulator keeps as a folder', () => {
     const assets = await sync.listAssets(7, target)
 
     assert.equal(assets.length, 1)
-    assert.equal(assets[0].channel, 'rommix')
+    assert.equal(assets[0].channel, 'default')
     assert.equal(assets[0].localPath, gameDir)
   })
 
   test('an older copy in the slot is kept beside the newest rather than pulled', async () => {
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           id: 1,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-07-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-07-01T12:00:00.000Z'
         }),
         save({
           id: 2,
           file_name: `Zelda [${TITLE_ID}].rommix-save [2026-08-01_12-00-00].zip`,
-          emulator: 'eden',
-          slot: 'rommix',
+          emulator: 'dolphin',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
@@ -1491,14 +1491,14 @@ describe('a save the emulator keeps as a folder', () => {
   test('a folder another emulator wrote is left, unlike a save file', async () => {
     // The third shape, and the one the pull rule covers by saying nothing about
     // it: only a save named after the ROM is taken whatever wrote it, so this
-    // keeps the tag filter without a test of its own in `pullKind`. A Switch
-    // save is one emulator's own tree, and Ryujinx's unpacked over Eden's is a
+    // keeps the tag filter without a test of its own in `pullKind`. A Wii
+    // save is one emulator's own tree, and another emulator's unpacked over Dolphin's is a
     // state loaded into the wrong core by another name.
-    const { sync, target, gameDir } = switchGame({
+    const { sync, target, gameDir } = wiiGame({
       saves: [
         save({
           file_name: `Zelda [${TITLE_ID}].rommix-save.zip`,
-          emulator: 'ryujinx'
+          emulator: 'citra'
         })
       ],
       archive: { 'save.dat': 'from the server' }
@@ -1511,11 +1511,11 @@ describe('a save the emulator keeps as a folder', () => {
   })
 
   test('the folder is copied aside whole before the archive is unpacked over it', async () => {
-    const { sync, target, gameDir, backups } = switchGame({
+    const { sync, target, gameDir, backups } = wiiGame({
       saves: [
         save({
           file_name: `Zelda [${TITLE_ID}].rommix-save.zip`,
-          emulator: 'eden',
+          emulator: 'dolphin',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
@@ -1537,14 +1537,14 @@ describe('a save the emulator keeps as a folder', () => {
 
     assert.equal(result.saves, 1)
     assert.equal(readFileSync(join(gameDir, 'save.dat'), 'utf8'), 'from the server')
-    const kept = join(backups, '7', `${TITLE_ID}.1`)
+    const kept = join(backups, '7', 'data.1')
     assert.equal(readFileSync(join(kept, 'save.dat'), 'utf8'), 'played here')
     assert.equal(readFileSync(join(kept, 'profile/settings.dat'), 'utf8'), 'played here too')
   })
 
   test('an empty folder is not uploaded as if it were a save', async () => {
     /**
-     * The folder is there — a Switch emulator creates it on first run — so
+     * The folder is there — an emulator creates it on first run — so
      * "nothing to send" cannot be answered by looking for the directory. What
      * answers is its age: a directory save is as new as the newest file
      * anywhere under it, and under an empty one there is nothing to be newer
@@ -1555,7 +1555,174 @@ describe('a save the emulator keeps as a folder', () => {
      * one is for a folder emptied between the listing and the zip, and is not
      * what this reaches.
      */
-    const { sync, target, uploaded } = switchGame()
+    const { sync, target, uploaded } = wiiGame()
+
+    await sync.pushNow(target)
+
+    assert.deepEqual(uploaded, [])
+  })
+})
+
+describe('a Switch save kept as a .nx.sav', () => {
+  /**
+   * A Switch game and the NAND its saves sit in.
+   *
+   * The id comes from the ROM's name, which is what `switchTitleId` falls back
+   * to when the file itself is not a container it can read a header out of.
+   */
+  const TITLE_ID = '0100000000010000'
+  const PROFILE = 'a'.repeat(32)
+  const NAME = `Zelda [${TITLE_ID}]`
+  const inArchive = `nand/user/save/0000000000000000/${PROFILE}/${TITLE_ID}`
+
+  function nxGame(
+    options: Parameters<typeof setUp>[0] = {}
+  ): ReturnType<typeof setUp> & { gameDir: string } {
+    const made = setUp(options)
+    const nand = join(made.saveDir, 'nand')
+    const gameDir = join(nand, '0000000000000000', PROFILE, TITLE_ID)
+    mkdirSync(gameDir, { recursive: true })
+
+    made.target = {
+      ...made.target,
+      rom: {
+        ...made.target.rom,
+        fs_name: `${NAME}.nsp`,
+        fs_name_no_ext: NAME
+      } as RommRom,
+      romPath: join(made.target.romPath, '..', `${NAME}.nsp`),
+      system: 'switch',
+      emulator: {
+        ...made.target.emulator,
+        id: 'eden',
+        name: 'Eden',
+        paths: { ...made.target.emulator.paths, saves: nand }
+      } as EmulatorState
+    }
+    return { ...made, gameDir }
+  }
+
+  test('a folder with something in it is sent as a .nx.sav in the shared slot', async () => {
+    const { sync, target, gameDir, uploaded } = nxGame()
+    writeFileSync(join(gameDir, 'save.dat'), 'progress')
+
+    await sync.pushNow(target)
+
+    assert.equal(uploaded.length, 1)
+    assert.equal(uploaded[0].fileName, `${NAME}.nx.sav`)
+    assert.equal(uploaded[0].slot, 'autosave')
+  })
+
+  test('the archive holds the NAND’s save tree under nand/user/save', async () => {
+    const { sync, target, gameDir, uploaded } = nxGame()
+    writeFileSync(join(gameDir, 'save.dat'), 'progress')
+
+    await sync.pushNow(target)
+
+    const dir = scratch()
+    writeFileSync(join(dir, 'sent.zip'), uploaded[0].bytes)
+    const into = join(dir, 'out')
+    const written = await extractZip(join(dir, 'sent.zip'), into)
+    assert.deepEqual(
+      written.map((path) => path.slice(into.length + 1)),
+      [`${inArchive}/save.dat`]
+    )
+  })
+
+  test('an archive from another client is unpacked from the NAND’s root', async () => {
+    const { sync, target, gameDir } = nxGame({
+      saves: [
+        save({
+          file_name: `${NAME}.nx [2026-08-01_12-00-00].sav`,
+          emulator: 'eden',
+          slot: 'autosave'
+        })
+      ],
+      archive: {
+        [`${inArchive}/save.dat`]: 'from the server',
+        'nand/user/save/other.bin': 'not this game’s'
+      }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, 'save.dat'), 'utf8'), 'from the server')
+    assert.equal(existsSync(join(gameDir, '..', '..', '..', 'other.bin')), false)
+  })
+
+  test('a RomMix archive of the bare folder is unpacked into it, and replaced by a .nx.sav on the next push', async () => {
+    const { sync, target, gameDir, uploaded } = nxGame({
+      saves: [
+        save({
+          file_name: `${NAME}.rommix-save [2026-08-01_12-00-00].zip`,
+          emulator: 'eden',
+          slot: 'set-aside',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { 'save.dat': 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, 'save.dat'), 'utf8'), 'from the server')
+
+    writeFileSync(join(gameDir, 'save.dat'), 'played on')
+    await sync.pushNow(target)
+    assert.deepEqual(
+      uploaded.map((file) => [file.fileName, file.slot]),
+      [[`${NAME}.nx.sav`, 'autosave']]
+    )
+  })
+
+  test('a folder another emulator wrote is left alone', async () => {
+    const { sync, target, gameDir } = nxGame({
+      saves: [save({ file_name: `${NAME}.nx.sav`, emulator: 'ryujinx', slot: 'autosave' })],
+      archive: { [`${inArchive}/save.dat`]: 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 0)
+    assert.equal(existsSync(join(gameDir, 'save.dat')), false)
+  })
+
+  test('the folder is copied aside whole before the archive is unpacked over it', async () => {
+    const { sync, target, gameDir, backups } = nxGame({
+      saves: [
+        save({
+          file_name: `${NAME}.nx [2026-08-01_12-00-00].sav`,
+          emulator: 'eden',
+          slot: 'autosave',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { [`${inArchive}/save.dat`]: 'from the server' }
+    })
+    for (const [name, contents] of Object.entries({
+      'save.dat': 'played here',
+      'extra/other.bin': 'played here too'
+    })) {
+      mkdirSync(join(gameDir, name, '..'), { recursive: true })
+      writeFileSync(join(gameDir, name), contents)
+      const older = new Date('2026-01-01T00:00:00.000Z')
+      utimesSync(join(gameDir, name), older, older)
+    }
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, 'save.dat'), 'utf8'), 'from the server')
+    const [copy] = readdirSync(join(backups, '7'))
+    const kept = join(backups, '7', copy)
+    assert.equal(readFileSync(join(kept, 'save.dat'), 'utf8'), 'played here')
+    assert.equal(readFileSync(join(kept, 'extra/other.bin'), 'utf8'), 'played here too')
+  })
+
+  test('an empty folder is not uploaded as if it were a save', async () => {
+    const { sync, target, uploaded } = nxGame()
 
     await sync.pushNow(target)
 

@@ -1,4 +1,4 @@
-import { AUTOSAVE_SLOT, DEFAULT_CHANNEL, ROMMIX_CHANNEL } from '@shared/saveassets'
+import { AUTOSAVE_SLOT, DEFAULT_CHANNEL } from '@shared/saveassets'
 import type { RommChannel, RommDevice, RommSave, RommState } from '@shared/types'
 import { acceptsTag, sameFormat } from './savefiles.ts'
 
@@ -165,17 +165,13 @@ export function channelToSend(
 /**
  * Is this copy a whole save folder as RomMix archives one?
  *
- * Known by the channel, where RomM stamps the time into the name and displaces the
- * suffix, and by the suffix where there is no channel: a push from before folder
- * saves had one. Any other zip in no channel is one somebody set aside, and
- * says nothing about which folder it belongs over.
+ * Known by its name alone, since every client shares the one channel. RomM
+ * stamps the time in and displaces the suffix, but keeps the marker. Any other
+ * zip is one somebody set aside, and says nothing about which folder it belongs
+ * over.
  */
 export function isFolderArchive(item: RommSave | RommState): boolean {
-  if (item.file_name.endsWith(ARCHIVE_SUFFIX)) return true
-  const zip = item.file_name.toLowerCase().endsWith('.zip')
-  // RomM stamps the time in and keeps the marker whichever channel the copy was
-  // filed under, so the name still says who built it where the channel does not.
-  return zip && (channelOf(item) === ROMMIX_CHANNEL || item.file_name.includes(ARCHIVE_MARKER))
+  return item.file_name.includes(ARCHIVE_MARKER)
 }
 
 /**

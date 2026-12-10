@@ -382,6 +382,11 @@ under an `sdmc` folder, which RomMix unpacks over the emulator's own `sdmc`.
 A `.rommix-save.zip` from an earlier version is still pulled, and the next push
 sends a `.3ds.sav` in its place.
 
+A Switch save goes to RomM as a `.nx.sav`: a zip with the emulator's save tree
+under a `nand/user/save` folder, which RomMix unpacks over the emulator's own.
+A `.rommix-save.zip` from an earlier version is still pulled, and the next push
+sends a `.nx.sav` in its place.
+
 **Games → Downloads → Ask before deleting a downloaded game**, on by default.
 
 **System → Pre-flight check.** Whether `flatpak` and Flathub are there, whether

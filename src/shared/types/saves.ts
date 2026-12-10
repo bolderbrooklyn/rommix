@@ -64,7 +64,7 @@ export interface SaveAsset {
    *
    * Null for a state, which RomM keeps no channel for, and for a save uploaded
    * before channels or through the web UI. The channels RomMix writes are named
-   * by `DEFAULT_CHANNEL` and `ROMMIX_CHANNEL`; any other belongs to another client, and the row is
+   * by `DEFAULT_CHANNEL`; any other belongs to another client, and the row is
    * shown so that a save set aside elsewhere is visible here rather than
    * absent — a pull leaves it alone, having no local file it answers to.
    */
@@ -205,8 +205,7 @@ export interface PendingSave {
    * The channel the upload will be filed under, or null for one that carries none.
    *
    * What decides whether this file is the copy another client reads back, or an
-   * archive only RomMix will ever look at again, which has a channel of its own —
-   * see `DEFAULT_CHANNEL` and `ROMMIX_CHANNEL`. One file per game can hold it, so the
+   * archive only RomMix will ever look at again — see `DEFAULT_CHANNEL`. One file per game can hold it, so the
    * rest of a push shows null here, and that is worth seeing before sending
    * rather than after.
    */
