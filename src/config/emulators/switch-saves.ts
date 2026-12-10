@@ -7,7 +7,7 @@ import {
   titleIdSource
 } from '../romfiles.ts'
 import { nupTitleId } from './nup.ts'
-import { directory, joinPath } from './savepaths.ts'
+import { bundled, joinPath } from './savepaths.ts'
 import type { SaveContext, SaveEnvironment, SavePaths } from './savepaths.ts'
 
 /**
@@ -35,10 +35,15 @@ import type { SaveContext, SaveEnvironment, SavePaths } from './savepaths.ts'
  * A title id that cannot be resolved returns no location at all rather than a
  * guess. Writing a pulled save under the wrong title id would put another
  * game's data where this game looks for its own.
+ *
+ * A title's folder travels as a `.nx.sav`, a zip with the save tree under a
+ * `nand/user/save` folder, the way a 3DS save carries its SD card's tree.
  */
 
 /** A user profile directory: a raw 128-bit id, no separators. */
 const PROFILE_DIR = /^[0-9A-Fa-f]{32}$/
+/** What other clients call a Switch save export, and the folder it puts the NAND's save tree under. */
+const ARCHIVE = { root: 'nand/user/save', extension: '.nx.sav' } as const
 /** The fixed "system" save-data-space id every profile hangs under. */
 const SAVE_DATA_SPACE = '0000000000000000'
 
@@ -355,5 +360,6 @@ export function switchSavePaths(
     }
   }
 
-  return { saves: directory(joinPath(profile, titleId)), states: null }
+  const folder = joinPath(profile, titleId)
+  return { saves: bundled(tree, [folder.slice(joinPath(tree).length + 1)], ARCHIVE), states: null }
 }
