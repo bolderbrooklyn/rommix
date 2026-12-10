@@ -160,7 +160,25 @@ function channelFor(location: SaveLocation | null | undefined): string {
 function carriesArchive(location: SaveLocation, item: RommSave | RommState): boolean {
   if (location.match === 'directory') return isFolderArchive(item)
   if (item.file_name.endsWith(ARCHIVE_SUFFIX)) return true
-  return location.match === 'prefix' && namedAsArchive(location, item.file_name)
+  if (location.match !== 'prefix') return false
+  // A location that frames its archive still takes the one RomMix used to send
+  // for it, a zip of the bare folder; `isLegacyArchive` says which this is.
+  return namedAsArchive(location, item.file_name) || isLegacyArchive(location, item)
+}
+
+/**
+ * Is this server copy a zip of the bare save folder, as RomMix archived one
+ * before the location had an archive of its own to send?
+ *
+ * Pulled, never pushed: it unpacks into the folder rather than the tree above
+ * it, and the next push replaces it with the framed archive.
+ */
+function isLegacyArchive(location: SaveLocation, item: RommSave | RommState): boolean {
+  return (
+    location.archive !== undefined &&
+    !namedAsArchive(location, item.file_name) &&
+    isFolderArchive(item)
+  )
 }
 
 /**
@@ -1566,8 +1584,16 @@ export class SaveSync {
     // under no channel is one somebody set aside, and stays listed rather than
     // unpacked over the save being played.
     const saveChannel = channelFor(location)
-    const wanted = this.toPull(kind, fitting, saveChannel, location.match === 'directory').filter(
-      (entry) => location.match !== 'prefix' || entry.channel === DEFAULT_CHANNEL
+    const wanted = this.toPull(
+      kind,
+      fitting,
+      saveChannel,
+      location.match === 'directory' || location.archive !== undefined
+    ).filter(
+      (entry) =>
+        location.match !== 'prefix' ||
+        entry.channel === DEFAULT_CHANNEL ||
+        isLegacyArchive(location, entry.item)
     )
     if (wanted.length === 0) return { written: 0, offered: remote.length, failed: 0 }
 
@@ -1745,7 +1771,13 @@ export class SaveSync {
       try {
         const backups = this.backupDir(target.rom.id)
         if (archive) {
-          await this.restoreArchive(location, backups, download, remoteTime)
+          await this.restoreArchive(
+            location,
+            backups,
+            download,
+            remoteTime,
+            isLegacyArchive(location, item)
+          )
         } else {
           await this.restoreFile(
             destination,
@@ -1875,13 +1907,25 @@ export class SaveSync {
    * an archive is whatever the server was handed. One with none of them is a
    * failed pull, found out before anything is copied aside — every copy taken
    * for a pull that writes nothing rotates a real one out of the backups.
+   *
+   * `legacy` is an archive of the bare folder, which a location with an archive
+   * of its own unpacks into that folder alone.
    */
   private async restoreArchive(
     location: SaveLocation,
     backups: string,
     download: (to: string) => Promise<void>,
-    remoteTime: number
+    remoteTime: number,
+    legacy = false
   ): Promise<void> {
+    if (legacy && location.folders?.[0] !== undefined) {
+      // A zip of the bare folder: the folder is the whole of what it unpacks into.
+      const bare: SaveLocation = {
+        dir: join(location.dir, location.folders[0]),
+        match: 'directory'
+      }
+      return this.restoreArchive(bare, backups, download, remoteTime)
+    }
     const dir = location.dir
     const staging = join(tmpdir(), `rommix-save-${Date.now()}.zip`)
     try {

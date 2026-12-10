@@ -1650,6 +1650,32 @@ describe('a 3DS save kept as a folder', () => {
     assert.equal(existsSync(join(gameDir, '..', '..', '..', '..', '..', 'other.bin')), false)
   })
 
+  test('a RomMix archive of the bare folder is unpacked into it, and replaced by a .3ds.sav on the next push', async () => {
+    const { sync, target, gameDir, uploaded } = n3dsGame({
+      saves: [
+        save({
+          file_name: 'Game.rommix-save [2026-08-01_12-00-00].zip',
+          emulator: 'azahar',
+          slot: 'rommix',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { '00000001.sav': 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, '00000001.sav'), 'utf8'), 'from the server')
+
+    writeFileSync(join(gameDir, '00000001.sav'), 'played on')
+    await sync.pushNow(target)
+    assert.deepEqual(
+      uploaded.map((file) => [file.fileName, file.slot]),
+      [['Game.3ds.sav', 'autosave']]
+    )
+  })
+
   test('a folder another emulator wrote is left alone', async () => {
     const { sync, target, gameDir } = n3dsGame({
       saves: [save({ file_name: 'Game.3ds.sav', emulator: 'citra', slot: 'autosave' })],
