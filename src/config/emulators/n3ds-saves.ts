@@ -1,4 +1,4 @@
-import { directory, joinPath } from './savepaths.ts'
+import { bundled, joinPath } from './savepaths.ts'
 import type { SaveContext, SaveEnvironment, SavePaths } from './savepaths.ts'
 
 /**
@@ -21,6 +21,8 @@ import type { SaveContext, SaveEnvironment, SavePaths } from './savepaths.ts'
 
 /** A console id or a user id: a raw 128-bit id, no separators. */
 const ID_DIR = /^[0-9A-Fa-f]{32}$/
+/** What other clients call a 3DS save export, and the folder it puts the SD card under. */
+const ARCHIVE = { root: 'sdmc', extension: '.3ds.sav' } as const
 /** Where the tree starts under the emulated SD card. */
 const CONSOLE_DIR = 'Nintendo 3DS'
 /**
@@ -224,8 +226,10 @@ function titleDir(user: string, titleId: string): string {
  *
  * `sdmc` is the emulator's emulated SD card. The `data` folder under the
  * title's own is the unit of save data and is synced whole: its files carry no
- * name that ties them to a game. There are no save states here, because a
- * state is the emulator's own file and not part of this tree.
+ * name that ties them to a game. It travels as a `.3ds.sav`, a zip with the SD
+ * card's tree under an `sdmc` folder, which is how other clients exchange a 3DS
+ * save. There are no save states here, because a state is the emulator's own
+ * file and not part of this tree.
  *
  * Extra data — `extdata`, which a minority of games keep their progress in
  * instead — is keyed by an id the ROM does not declare, so it is left alone
@@ -246,5 +250,6 @@ export function n3dsSavePaths(
     }
   }
 
-  return { saves: directory(joinPath(titleDir(userDir(ctx.env, sdmc, titleId), titleId), 'data')) }
+  const data = joinPath(titleDir(userDir(ctx.env, sdmc, titleId), titleId), 'data')
+  return { saves: bundled(sdmc, [data.slice(joinPath(sdmc).length + 1)], ARCHIVE) }
 }

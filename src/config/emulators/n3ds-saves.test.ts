@@ -119,6 +119,8 @@ function context(rom: string, disk: Disk = {}): SaveContext {
 const title = (id0: string, id1: string): string =>
   `${SDMC}/Nintendo 3DS/${id0}/${id1}/title/00040000/00030800`
 
+const relative = (id0: string, id1: string): string => title(id0, id1).slice(SDMC.length + 1)
+
 describe('where Azahar keeps a game’s saves', () => {
   test('is the data folder under the title id, in the one profile there is', () => {
     const disk = {
@@ -128,12 +130,17 @@ describe('where Azahar keeps a game’s saves', () => {
       }
     }
     const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
-    assert.deepEqual(paths.saves, { dir: `${title(ZERO, ZERO)}/data`, match: 'directory' })
+    assert.deepEqual(paths.saves, {
+      dir: SDMC,
+      match: 'prefix',
+      folders: [`Nintendo 3DS/${ZERO}/${ZERO}/title/00040000/00030800/data`],
+      archive: { root: 'sdmc', extension: '.3ds.sav' }
+    })
   })
 
   test('is under the default ids when the emulator has written nothing yet', () => {
     const paths = n3dsSavePaths(context(ncsd(ID)), SDMC, 'Azahar')
-    assert.equal(paths.saves?.dir, `${title(ZERO, ZERO)}/data`)
+    assert.deepEqual(paths.saves?.folders, [`${relative(ZERO, ZERO)}/data`])
   })
 
   test('is under the profile that already holds the title, among several', () => {
@@ -147,7 +154,7 @@ describe('where Azahar keeps a game’s saves', () => {
       mtimes: { [`${SDMC}/Nintendo 3DS/${OTHER}/${OTHER}`]: 9 }
     }
     const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
-    assert.equal(paths.saves?.dir, `${title(ZERO, ZERO)}/data`)
+    assert.deepEqual(paths.saves?.folders, [`${relative(ZERO, ZERO)}/data`])
   })
 
   test('is under the most recently written profile when none holds the title', () => {
@@ -160,7 +167,7 @@ describe('where Azahar keeps a game’s saves', () => {
       mtimes: { [`${SDMC}/Nintendo 3DS/${OTHER}/${OTHER}`]: 9 }
     }
     const paths = n3dsSavePaths(context(ncsd(ID), disk), SDMC, 'Azahar')
-    assert.equal(paths.saves?.dir, `${title(OTHER, OTHER)}/data`)
+    assert.deepEqual(paths.saves?.folders, [`${relative(OTHER, OTHER)}/data`])
   })
 
   test('is nowhere, and says why, when the title id cannot be read', () => {

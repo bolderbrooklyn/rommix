@@ -1572,6 +1572,7 @@ describe('a 3DS save kept as a folder', () => {
    * an NCSD naming the title, which is all `n3dsTitleId` looks at.
    */
   const ZERO = '0'.repeat(32)
+  const inArchive = `sdmc/Nintendo 3DS/${ZERO}/${ZERO}/title/00040000/00030800/data`
 
   function n3dsGame(
     options: Parameters<typeof setUp>[0] = {}
@@ -1600,21 +1601,85 @@ describe('a 3DS save kept as a folder', () => {
     return { ...made, gameDir }
   }
 
-  test('a folder with something in it is sent as one archive in the rommix slot', async () => {
+  test('a folder with something in it is sent as a .3ds.sav in the shared slot', async () => {
     const { sync, target, gameDir, uploaded } = n3dsGame()
     writeFileSync(join(gameDir, '00000001.sav'), 'progress')
 
     await sync.pushNow(target)
 
     assert.equal(uploaded.length, 1)
-    assert.match(uploaded[0].fileName, /\.rommix-save\.zip$/)
-    assert.equal(uploaded[0].slot, 'rommix')
+    assert.equal(uploaded[0].fileName, 'Game.3ds.sav')
+    assert.equal(uploaded[0].slot, 'autosave')
+  })
+
+  test('the archive holds the SD card’s tree under an sdmc folder', async () => {
+    const { sync, target, gameDir, uploaded } = n3dsGame()
+    writeFileSync(join(gameDir, '00000001.sav'), 'progress')
+
+    await sync.pushNow(target)
+
+    const dir = scratch()
+    writeFileSync(join(dir, 'sent.zip'), uploaded[0].bytes)
+    const into = join(dir, 'out')
+    const written = await extractZip(join(dir, 'sent.zip'), into)
+    assert.deepEqual(
+      written.map((path) => path.slice(into.length + 1)),
+      [`${inArchive}/00000001.sav`]
+    )
+  })
+
+  test('an archive from another client is unpacked from the SD card’s root', async () => {
+    const { sync, target, gameDir } = n3dsGame({
+      saves: [
+        save({
+          file_name: 'Game.3ds [2026-08-01_12-00-00].sav',
+          emulator: 'azahar',
+          slot: 'autosave'
+        })
+      ],
+      archive: {
+        [`${inArchive}/00000001.sav`]: 'from the server',
+        'sdmc/Nintendo 3DS/other.bin': 'not this game’s'
+      }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, '00000001.sav'), 'utf8'), 'from the server')
+    assert.equal(existsSync(join(gameDir, '..', '..', '..', '..', '..', 'other.bin')), false)
+  })
+
+  test('a RomMix archive of the bare folder is unpacked into it, and replaced by a .3ds.sav on the next push', async () => {
+    const { sync, target, gameDir, uploaded } = n3dsGame({
+      saves: [
+        save({
+          file_name: 'Game.rommix-save [2026-08-01_12-00-00].zip',
+          emulator: 'azahar',
+          slot: 'set-aside',
+          updated_at: '2026-08-01T12:00:00.000Z'
+        })
+      ],
+      archive: { '00000001.sav': 'from the server' }
+    })
+
+    const result = await sync.pullNow(target)
+
+    assert.equal(result.saves, 1)
+    assert.equal(readFileSync(join(gameDir, '00000001.sav'), 'utf8'), 'from the server')
+
+    writeFileSync(join(gameDir, '00000001.sav'), 'played on')
+    await sync.pushNow(target)
+    assert.deepEqual(
+      uploaded.map((file) => [file.fileName, file.slot]),
+      [['Game.3ds.sav', 'autosave']]
+    )
   })
 
   test('a folder another emulator wrote is left alone', async () => {
     const { sync, target, gameDir } = n3dsGame({
-      saves: [save({ file_name: 'Game.rommix-save.zip', emulator: 'citra' })],
-      archive: { '00000001.sav': 'from the server' }
+      saves: [save({ file_name: 'Game.3ds.sav', emulator: 'citra', slot: 'autosave' })],
+      archive: { [`${inArchive}/00000001.sav`]: 'from the server' }
     })
 
     const result = await sync.pullNow(target)
@@ -1627,12 +1692,13 @@ describe('a 3DS save kept as a folder', () => {
     const { sync, target, gameDir, backups } = n3dsGame({
       saves: [
         save({
-          file_name: 'Game.rommix-save.zip',
+          file_name: 'Game.3ds [2026-08-01_12-00-00].sav',
           emulator: 'azahar',
+          slot: 'autosave',
           updated_at: '2026-08-01T12:00:00.000Z'
         })
       ],
-      archive: { '00000001.sav': 'from the server' }
+      archive: { [`${inArchive}/00000001.sav`]: 'from the server' }
     })
     for (const [name, contents] of Object.entries({
       '00000001.sav': 'played here',

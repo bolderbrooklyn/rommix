@@ -546,8 +546,10 @@ test('RetroDECK standalone components each get their own arrangement', () => {
   // Keyed by the title id the ROM declares, under the default console ids.
   const zero = '00000000000000000000000000000000'
   assert.deepEqual(n3ds.saves, {
-    dir: `/home/deck/retrodeck/saves/n3ds/azahar/sdmc/Nintendo 3DS/${zero}/${zero}/title/00040000/00030800/data`,
-    match: 'directory'
+    dir: '/home/deck/retrodeck/saves/n3ds/azahar/sdmc',
+    match: 'prefix',
+    folders: [`Nintendo 3DS/${zero}/${zero}/title/00040000/00030800/data`],
+    archive: { root: 'sdmc', extension: '.3ds.sav' }
   })
   assert.equal(n3ds.emulator, 'azahar')
 })
@@ -565,8 +567,10 @@ test('EmuDeck finds Azahar’s save folder by title id and still syncs its state
   const zero = '00000000000000000000000000000000'
   const paths = emuDeck({ romPath: `${HOME}/Emulation/roms/n3ds/game.3ds`, system: 'n3ds' })
   assert.deepEqual(paths.saves, {
-    dir: `${HOME}/Emulation/saves/azahar/saves/Nintendo 3DS/${zero}/${zero}/title/00040000/00030800/data`,
-    match: 'directory'
+    dir: `${HOME}/Emulation/saves/azahar/saves`,
+    match: 'prefix',
+    folders: [`Nintendo 3DS/${zero}/${zero}/title/00040000/00030800/data`],
+    archive: { root: 'sdmc', extension: '.3ds.sav' }
   })
   assert.equal(paths.states?.dir, `${HOME}/Emulation/saves/azahar/states`)
   assert.equal(paths.emulator, 'azahar')
@@ -579,9 +583,10 @@ test('EmuDeck finds Lime3DS and Citra saves by title id too', () => {
       system: 'n3ds',
       variant
     })
+    assert.equal(paths.saves?.dir, `${HOME}/Emulation/saves/${variant}/saves`)
     assert.match(
-      paths.saves?.dir ?? '',
-      new RegExp(`/saves/${variant}/saves/Nintendo 3DS/.+/title/00040000/00030800/data$`)
+      paths.saves?.folders?.[0] ?? '',
+      /^Nintendo 3DS\/.+\/title\/00040000\/00030800\/data$/
     )
     assert.equal(paths.states?.dir, `${HOME}/Emulation/saves/${variant}/states`)
   }
@@ -594,7 +599,10 @@ test('EmuDeck puts an update’s Azahar saves in the base game’s folder', () =
     system: 'n3ds',
     heads: { [`${HOME}/Emulation/roms/n3ds/update.cia`]: cia('0004000E00030800') }
   })
-  assert.match(paths.saves?.dir ?? '', new RegExp(`/${zero}/title/00040000/00030800/data$`))
+  assert.match(
+    paths.saves?.folders?.[0] ?? '',
+    new RegExp(`/${zero}/title/00040000/00030800/data$`)
+  )
 })
 
 test('in Azahar’s tree the profile already holding the title beats the one played last', () => {
@@ -612,7 +620,7 @@ test('in Azahar’s tree the profile already holding the title beats the one pla
     },
     mtimes: { [`${root}/${second}/${second}`]: 9 }
   })
-  assert.match(paths.saves?.dir ?? '', new RegExp(`/${first}/${first}/title/`))
+  assert.match(paths.saves?.folders?.[0] ?? '', new RegExp(`/${first}/${first}/title/`))
 })
 
 test('with no title id, Azahar syncs nothing rather than something wrong', () => {
@@ -631,7 +639,7 @@ test('a 3DS demo keeps its own save folder and downloadable content has none', (
     system: 'n3ds',
     heads: { [`${HOME}/Emulation/roms/n3ds/demo.3ds`]: ncsd('0004000200030800') }
   })
-  assert.match(demo.saves?.dir ?? '', /title\/00040002\/00030800\/data$/)
+  assert.match(demo.saves?.folders?.[0] ?? '', /title\/00040002\/00030800\/data$/)
 
   const dlc = emuDeck({
     romPath: `${HOME}/Emulation/roms/n3ds/dlc.cia`,

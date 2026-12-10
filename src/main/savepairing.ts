@@ -17,7 +17,7 @@ import { acceptsTag, sameFormat } from './savefiles.ts'
 export const ARCHIVE_SUFFIX = '.rommix-save.zip'
 
 /** What survives in a folder archive's name once RomM has displaced the suffix. */
-const ARCHIVE_MARKER = '.rommix-save'
+export const ARCHIVE_MARKER = '.rommix-save'
 
 /**
  * The device a copy on the server came from, where it records one.

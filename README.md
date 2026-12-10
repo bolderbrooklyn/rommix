@@ -377,6 +377,11 @@ card, matched by the serial in an ISO, CSO or CHD image. Emulators that share
 one memory card between every game cannot be synced, and RomMix says so rather
 than uploading the wrong data.
 
+A 3DS save goes to RomM as a `.3ds.sav`: a zip with the emulated SD card's tree
+under an `sdmc` folder, which RomMix unpacks over the emulator's own `sdmc`.
+A `.rommix-save.zip` from an earlier version is still pulled, and the next push
+sends a `.3ds.sav` in its place.
+
 **Games → Downloads → Ask before deleting a downloaded game**, on by default.
 
 **System → Pre-flight check.** Whether `flatpak` and Flathub are there, whether

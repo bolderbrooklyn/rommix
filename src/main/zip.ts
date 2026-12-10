@@ -218,11 +218,16 @@ export async function zipEntryNames(zipPath: string): Promise<string[]> {
  *
  * `accept` is asked of every entry name, and what it turns down is skipped: for
  * a `destDir` shared with saves that are not this archive's to touch.
+ *
+ * `wrapper` names a top-level folder the archive wraps its tree in, which is not a
+ * level of `destDir`: what is under it lands directly in it, and an entry
+ * outside it is skipped. `accept` is still asked of the name as the archive has it.
  */
 export async function extractZip(
   zipPath: string,
   destDir: string,
-  accept: (entryName: string) => boolean = () => true
+  accept: (entryName: string) => boolean = () => true,
+  wrapper?: string
 ): Promise<string[]> {
   const root = resolve(destDir)
   await mkdir(root, { recursive: true })
@@ -254,7 +259,12 @@ export async function extractZip(
         // promise chain like the writes below it rather than straight-line
         // code. `readEntry` is what asks for the next entry, and every path
         // out of here either calls it or fails the archive.
-        void entryTarget(root, entry.fileName)
+        const inner = wrapper === undefined ? entry.fileName : unwrapped(wrapper, entry.fileName)
+        if (inner === null) {
+          zipfile.readEntry()
+          return
+        }
+        void entryTarget(root, inner)
           .then((target) => {
             if (!target) {
               // Refuse the entry and carry on with the rest. Only reachable
@@ -279,7 +289,7 @@ export async function extractZip(
               return
             }
 
-            if (entry.fileName.endsWith('/')) {
+            if (inner.endsWith('/')) {
               return mkdir(target, { recursive: true }).then(() => zipfile.readEntry())
             }
 
@@ -306,6 +316,12 @@ export async function extractZip(
     ms: took()
   })
   return written
+}
+
+/** What is under `wrapper/` in an entry name, or null for an entry outside it. */
+function unwrapped(wrapper: string, name: string): string | null {
+  const prefix = `${wrapper}/`
+  return name.startsWith(prefix) && name.length > prefix.length ? name.slice(prefix.length) : null
 }
 
 // ---------------------------------------------------------------------------
@@ -390,18 +406,24 @@ export async function zipDirectory(dir: string, zipPath: string): Promise<number
 export async function zipFolders(
   dir: string,
   folders: readonly string[],
-  zipPath: string
+  zipPath: string,
+  wrapper?: string
 ): Promise<number> {
   const seen = new Set<string>()
   const names: string[] = []
   for (const folder of folders) {
     names.push(...(await entryNamesUnder(join(dir, folder), folder, seen)))
   }
-  return writeZip(dir, names, zipPath)
+  return writeZip(dir, names, zipPath, wrapper)
 }
 
 /** Write the files `names` points at, relative to `dir`, into one archive. */
-async function writeZip(dir: string, names: readonly string[], zipPath: string): Promise<number> {
+async function writeZip(
+  dir: string,
+  names: readonly string[],
+  zipPath: string,
+  wrapper?: string
+): Promise<number> {
   if (names.length === 0) return 0
 
   /**
@@ -447,7 +469,8 @@ async function writeZip(dir: string, names: readonly string[], zipPath: string):
     }
     const compressed = Buffer.from(await deflate(data))
     const crc = crc32(data)
-    const nameBytes = Buffer.from(name, 'utf8')
+    const entryName = wrapper === undefined ? name : `${wrapper}/${name}`
+    const nameBytes = Buffer.from(entryName, 'utf8')
 
     const header = Buffer.alloc(30)
     header.writeUInt32LE(0x04034b50, 0)
@@ -463,7 +486,7 @@ async function writeZip(dir: string, names: readonly string[], zipPath: string):
     header.writeUInt16LE(0, 28) // extra field length
 
     chunks.push(header, nameBytes, compressed)
-    entries.push({ name, compressed, crc, size: data.length, offset })
+    entries.push({ name: entryName, compressed, crc, size: data.length, offset })
     offset += header.length + nameBytes.length + compressed.length
   }
 
