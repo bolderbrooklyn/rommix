@@ -93,7 +93,9 @@ import { extractZip, zipDirectory, zipEntryNames, zipFolders } from './zip.ts'
  *                 no name that ties them to a game.
  *  - `prefix`     the folders of one game among every game's, as PPSSPP keeps
  *                 them. Carried as one zip of those folders by name, in the
- *                 shared channel, which is where other clients look for it.
+ *                 shared channel, which is where other clients look for it. A
+ *                 location can name its folders outright and frame the zip
+ *                 under a root folder, which is a 3DS `.3ds.sav`.
  *  - `shared`     a memory card or NAND every game writes to. Skipped, with a
  *                 reason the buttons can show, rather than uploading one game's
  *                 card under another game's id.
@@ -158,7 +160,39 @@ function channelFor(location: SaveLocation | null | undefined): string {
 function carriesArchive(location: SaveLocation, item: RommSave | RommState): boolean {
   if (location.match === 'directory') return isFolderArchive(item)
   if (item.file_name.endsWith(ARCHIVE_SUFFIX)) return true
-  return location.match === 'prefix' && item.file_name.toLowerCase().endsWith('.zip')
+  return location.match === 'prefix' && namedAsArchive(location, item.file_name)
+}
+
+/**
+ * Is this file name one a `prefix` location's archive goes by?
+ *
+ * RomM stamps a time in before the extension of every copy it files into a
+ * channel, so `Game.3ds.sav` comes back as `Game.3ds [time].sav`; the stamp is
+ * left out of the comparison.
+ */
+function namedAsArchive(location: SaveLocation, fileName: string): boolean {
+  const extension = (location.archive?.extension ?? '.zip').toLowerCase()
+  return fileName
+    .toLowerCase()
+    .replace(/ \[[^\]]*\](?=\.[^.]+$)/, '')
+    .endsWith(extension)
+}
+
+/**
+ * Is this archive entry inside one of this game's folders?
+ *
+ * A location that names its folders is asked of the path under the archive's
+ * root; one that matches by prefix, of the entry's top-level folder.
+ */
+function entryIsOurs(location: SaveLocation, name: string): boolean {
+  if (location.archive) {
+    const prefix = `${location.archive.root}/`
+    if (!name.startsWith(prefix)) return false
+    const inner = name.slice(prefix.length)
+    return (location.folders ?? []).some((folder) => inner.startsWith(`${folder}/`))
+  }
+  const cut = name.indexOf('/')
+  return cut > 0 && ownsFolder(location, name.slice(0, cut))
 }
 
 /**
@@ -255,6 +289,8 @@ interface LocalAsset {
    * the only part of `path` that is this asset's. See `rootsOf`.
    */
   folders?: readonly string[]
+  /** The folder the archive puts `path` under, for one another client reads from its top. */
+  wrapper?: string
 }
 
 /** One kind's files, ready to go, with what sending them needs. */
@@ -397,6 +433,8 @@ export class SaveSync {
 
   /** The folders under a `prefix` location that are this game's. See `ownsFolder`. */
   private ownFolders(location: SaveLocation): string[] {
+    if (location.folders)
+      return location.folders.filter((folder) => this.env.exists(join(location.dir, folder)))
     return this.env
       .dirs(location.dir)
       .filter((name) => ownsFolder(location, name))
@@ -504,10 +542,14 @@ export class SaveSync {
       return [
         {
           path: location.dir,
-          fileName: location.match === 'prefix' ? `${stem}.zip` : `${stem}${ARCHIVE_SUFFIX}`,
+          fileName:
+            location.match === 'prefix'
+              ? `${stem}${location.archive?.extension ?? '.zip'}`
+              : `${stem}${ARCHIVE_SUFFIX}`,
           mtimeMs: newest,
           isDirectory: true,
-          ...(location.match === 'prefix' ? { folders: this.ownFolders(location) } : {})
+          ...(location.match === 'prefix' ? { folders: this.ownFolders(location) } : {}),
+          ...(location.archive ? { wrapper: location.archive.root } : {})
         }
       ]
     }
@@ -1845,11 +1887,7 @@ export class SaveSync {
     try {
       await download(staging)
       await mkdir(dir, { recursive: true })
-      /** An entry inside one of this game's folders. */
-      const ours = (name: string): boolean => {
-        const cut = name.indexOf('/')
-        return cut > 0 && ownsFolder(location, name.slice(0, cut))
-      }
+      const ours = (name: string): boolean => entryIsOurs(location, name)
       if (location.match !== 'prefix') {
         await keepBackup(dir, backups, true)
       } else {
@@ -1864,7 +1902,8 @@ export class SaveSync {
       const extracted = await extractZip(
         staging,
         dir,
-        location.match === 'prefix' ? ours : undefined
+        location.match === 'prefix' ? ours : undefined,
+        location.archive?.root
       )
       /**
        * Only what came out of the archive.
@@ -2008,7 +2047,7 @@ export class SaveSync {
         if (asset.isDirectory) {
           staged = join(tmpdir(), `rommix-save-${target.rom.id}-${Date.now()}.zip`)
           const count = asset.folders
-            ? await zipFolders(asset.path, asset.folders, staged)
+            ? await zipFolders(asset.path, asset.folders, staged, asset.wrapper)
             : await zipDirectory(asset.path, staged)
           if (count === 0) {
             log.info('saves', 'save folder is empty, nothing to upload', {

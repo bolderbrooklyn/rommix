@@ -72,6 +72,22 @@ export interface SaveLocation {
    * settle, as a PS2 save's region letter.
    */
   prefixes?: readonly string[]
+  /**
+   * For a `prefix` location whose folders are known rather than found by
+   * name: this game's folders, as paths under `dir`.
+   *
+   * A 3DS title is filed under ids and a title id several levels down, so
+   * there is nothing directly under `dir` to match a prefix against.
+   */
+  folders?: readonly string[]
+  /**
+   * How a `prefix` location's archive is framed for other clients.
+   *
+   * `root` is the folder the archive puts `dir` under — `sdmc` for a 3DS
+   * export, whose entries read as paths from the emulated SD card's top — and
+   * `extension` is what the archive is named with in place of `.zip`.
+   */
+  archive?: { root: string; extension: string }
 }
 
 /** Everything a descriptor can say about one game's save data. */
@@ -275,6 +291,18 @@ export function directory(dir: string): SaveLocation {
 /** The folders under `dir` whose names begin with an id the game declares. */
 export function prefixed(dir: string, ...prefixes: readonly string[]): SaveLocation {
   return { dir, match: 'prefix', prefixes }
+}
+
+/**
+ * One game's folders at known paths under `dir`, carried as an archive of
+ * `dir` that other clients read by `archive.extension`.
+ */
+export function bundled(
+  dir: string,
+  folders: readonly string[],
+  archive: { root: string; extension: string }
+): SaveLocation {
+  return { dir, match: 'prefix', folders, archive }
 }
 
 /** A location holding files named after something the game declares, not the ROM. */
